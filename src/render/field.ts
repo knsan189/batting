@@ -1,11 +1,9 @@
 import * as T from 'three'
 import { addFoulWalls } from './foulWalls'
 import { addGround, addOutfield, addSky } from './stadium'
-import { mirrorPitcher } from './textures'
-import { addFielders } from './fielders'
+import { addPlayers } from './fielders'
 import { held, type Play } from '../game/fielding'
 import { constrainCamera } from '../game/boundary'
-import pitcherUrl from '../assets/pitcher.png'
 export const V = T.Vector3
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(50, 1, 0.02, 500)
@@ -36,34 +34,8 @@ function blob(radius: number, opacity: number) {
 }
 const shadow = blob(0.105, 0.5)
 const base = new V()
-let leftAtlas: T.Texture | undefined
-const atlas = new T.TextureLoader().load(pitcherUrl, ({ image }) => {
-  leftAtlas = mirrorPitcher(image)
-  leftAtlas.repeat.copy(atlas.repeat)
-})
-atlas.colorSpace = T.SRGBColorSpace
-atlas.repeat.set(1 / 3, 1 / 2)
-const pitcher = new T.Sprite(new T.SpriteMaterial({ map: atlas, alphaTest: 0.15 }))
-pitcher.scale.setScalar(3.2)
-pitcher.position.set(0, 0.024, -17.2)
-scene.add(pitcher)
-const pitcherShadow = blob(1, 0.38)
-pitcherShadow.scale.set(1.15, 0.5, 1)
-pitcherShadow.position.set(0, 0.03, -17.15)
-const moveFielders = addFielders(scene, pitcherUrl, 3.2, blob)
-export function delivery(frame: number, left: boolean) {
-  const sheet = (left && leftAtlas) || atlas
-  pitcher.material.map = sheet
-  sheet.offset.set((frame % 3) / 3, frame < 3 ? 0.5 : 0)
-  pitcher.center.set(0.5, 1 - [187, 187, 187, 186, 185, 185][frame] / 200)
-}
-// The ball flies in front of the pitcher, whose white trousers, number and face hide it.
-// Darken him while the pitch is on its way.
-const lit = new T.Color(0xffffff)
-const dimmed = new T.Color(0x747a9c)
-export function dimPitcher(amount: number) {
-  pitcher.material.color.lerpColors(lit, dimmed, amount)
-}
+const players = addPlayers(scene, blob)
+export const { delivery, dimPitcher } = players
 // The camera that follows the ball uses the wide lens of a 3 m distance.
 const wide = 3
 let back = 6
@@ -115,7 +87,6 @@ export function render(p?: T.Vector3, follow = 0, azimuth = 0, play?: Play, time
   camera.projectionMatrix.elements[9] = (2 * horizon - 1) * (1 - follow)
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
   swingGroup.visible = follow < 0.32
-  pitcher.visible = pitcherShadow.visible = follow < 0.55
   camera.position.copy(base)
   camera.rotation.set(0, 0, 0)
   ball.visible = shadow.visible = !!p && !(play && held(play, time))
@@ -137,11 +108,33 @@ export function render(p?: T.Vector3, follow = 0, azimuth = 0, play?: Play, time
     shadow.scale.setScalar(0.58 + 0.42 * follow)
     shadow.position.set(p.x, 0.034, p.z)
   }
-  moveFielders(camera.position, follow >= 0.55, play, time, azimuth)
+  const contact = players.update(camera.position, follow, play, time, azimuth)
+  let trail = ball.visible ? 1 : 0
+  if (p && contact && contact.since >= -contact.approach) {
+    const { sprite, pocket, since, approach } = contact
+    // Sprites face the camera, including its downward tilt. Move the rendered
+    // ball into the pocket in that same plane without changing the flight path.
+    const target = new V(pocket.x, pocket.y, 0)
+      .multiplyScalar(sprite.scale.x / 512)
+      .applyQuaternion(camera.quaternion)
+      .add(sprite.position)
+    const pull = T.MathUtils.smoothstep(since, -approach, 0)
+    ball.position.lerp(target, pull)
+    // Stay just in front of the mitt even when a throw approaches from behind.
+    const depth = new V(0, 0, 1).applyQuaternion(camera.quaternion)
+    const gap = target.sub(ball.position).dot(depth)
+    if (gap >= -0.01) ball.position.addScaledVector(depth, gap + 0.01)
+    ball.visible = true
+    ball.scale.multiplyScalar(1 - T.MathUtils.smoothstep(since, 0.045, 0.13))
+    shadow.visible = since < 0
+    shadow.scale.multiplyScalar(1 - pull)
+    trail = 1 - pull
+  }
   // The sky has no parallax.
   sky.position.copy(camera.position)
   sparkle(performance.now())
   renderer.render(scene, camera)
+  return trail
 }
 
 export function pitchScreen() {

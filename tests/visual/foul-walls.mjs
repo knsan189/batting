@@ -1,5 +1,5 @@
 import { build } from 'esbuild'
-import { chromium } from 'playwright'
+import { test } from '../browser.mjs'
 import { screenshots } from '../paths.mjs'
 const capture = screenshots('foul-walls')
 const js = await build({
@@ -15,9 +15,8 @@ window.show=(x,y,z)=> render(new V(x,y,z),1,Math.atan2(x,-z))
   write: false,
   loader: { '.png': 'dataurl' },
 })
-const b = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
-try {
-  const p = await b.newPage({ viewport: { width: 844, height: 390 } })
+test.use({ viewport: { width: 844, height: 390 } })
+test('foul walls', async ({ page: p }) => {
   await p.setContent('<body style="margin:0"><canvas id="park"></canvas>')
   await p.addScriptTag({ content: js.outputFiles[0].text })
   for (const [name, x, y, z] of [
@@ -29,6 +28,4 @@ try {
     await p.evaluate((v) => window.show(...v), [x, y, z])
     await p.screenshot({ path: capture(name + '.png') })
   }
-} finally {
-  await b.close()
-}
+})

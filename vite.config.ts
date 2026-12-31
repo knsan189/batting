@@ -1,5 +1,25 @@
 import { defineConfig, type Plugin } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
+import sharp from 'sharp'
+
+// Keep source PNGs editable. Preserve the pixel grid and alpha of every atlas.
+function inlineArtwork(): Plugin {
+  return {
+    name: 'inline-artwork',
+    apply: 'build',
+    enforce: 'pre',
+    async load(id) {
+      if (!id.includes('/src/assets/') || !id.endsWith('.png')) return
+      const image = sharp(id)
+      const { width, height } = await image.metadata()
+      if (/(?:pitcher|fielding|fielder-run)\.png$/.test(id) && (width !== 1536 || height !== 1024)) {
+        this.error(`Expected six 512px sprite cells in ${id}`)
+      }
+      const data = await image.webp({ lossless: true }).toBuffer()
+      return `export default "data:image/webp;base64,${data.toString('base64')}"`
+    },
+  }
+}
 
 // Moves the bundled JS and CSS into index.html, so the build is one file that also opens over file://.
 function singleFile(): Plugin {
@@ -45,7 +65,7 @@ function singleFile(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [tailwindcss(), singleFile()],
+  plugins: [inlineArtwork(), tailwindcss(), singleFile()],
   build: {
     assetsInlineLimit: () => true,
     chunkSizeWarningLimit: Infinity,

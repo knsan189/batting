@@ -1,15 +1,9 @@
 import { gameUrl, screenshots } from '../paths.mjs'
 const capture = screenshots('swing')
-import { chromium } from 'playwright'
-const b = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
-try {
-  const p = await b.newPage({ viewport: { width: 900, height: 600 } })
-  p.on('pageerror', console.log)
-  await p.addInitScript(() => {
-    Math.random = () => 0.5
-    window.clock = 0
-    performance.now = () => window.clock
-  })
+import { test, controlClock } from '../browser.mjs'
+test.use({ viewport: { width: 900, height: 600 } })
+test('swing', async ({ page: p }) => {
+  await controlClock(p)
   await p.goto(gameUrl)
   await p.waitForSelector('canvas + canvas')
   for (const [offset, delay] of [
@@ -43,6 +37,4 @@ try {
     await p.screenshot({ path: capture('swing' + offset + '.png') })
     await p.click('#pause')
   }
-} finally {
-  await b.close()
-}
+})

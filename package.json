@@ -6,10 +6,11 @@
     "dev": "vite",
     "typecheck": "tsc",
     "build": "tsc && vite build",
-    "test": "tsc && node tests/game/practice-test.mjs && node tests/game/miss-check.mjs && node tests/game/walls.mjs && node tests/game/judgement.mjs && node tests/game/fielding.mjs",
-    "test:ui": "vite build && node tests/visual/lobby-check.mjs && node tests/ui/practice-check.mjs && node tests/ui/mobile-check.mjs && node tests/ui/sound-check.mjs && node tests/ui/swing-types.mjs",
-    "format": "prettier --write src tests main.ts vite.config.ts",
-    "test:visual": "vite build && node tests/visual/analysis-check.mjs && node tests/visual/flight-check.mjs && node tests/visual/pci-check.mjs && node tests/visual/sd-check.mjs && node tests/visual/swing-check.mjs && node tests/visual/touch-check.mjs && node tests/visual/view-check.mjs && node tests/visual/foul-walls.mjs && node tests/visual/bat-aim.mjs"
+    "test": "tsc && vitest run",
+    "test:ui": "vite build && playwright test --project=ui",
+    "format": "prettier --write src tests main.ts vite.config.ts playwright.config.mjs vitest.config.mjs",
+    "test:visual": "vite build && playwright test --project=visual",
+    "test:browser": "vite build && playwright test"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
@@ -22,15 +23,17 @@
     "zustand": "^5.1.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.188.0",
     "esbuild": "^0.28.2",
-    "playwright": "^1.66.1",
     "prettier": "^3.10.3",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
-    "vite": "^7.3.8"
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2"
   }
 }

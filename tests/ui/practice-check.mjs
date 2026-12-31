@@ -1,17 +1,11 @@
 import { gameUrl, screenshots } from '../paths.mjs'
 const capture = screenshots('practice')
-import { chromium } from 'playwright'
+import { test, controlClock } from '../browser.mjs'
 import assert from 'node:assert/strict'
-const b = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
-try {
-  const p = await b.newPage({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } })
-  p.on('pageerror', console.error)
+test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } })
+test('practice', async ({ page: p }) => {
   p.setDefaultTimeout(3500)
-  await p.addInitScript(() => {
-    Math.random = () => 0.5
-    window.clock = 0
-    performance.now = () => window.clock
-  })
+  await controlClock(p)
   await p.goto(gameUrl)
   await p.waitForSelector('canvas + canvas')
   await p.screenshot({ path: capture('practice-start.png') })
@@ -51,6 +45,4 @@ try {
   await p.tap('#saveOptions')
   await p.tap('#start')
   await p.screenshot({ path: capture('practice-wide.png') })
-} finally {
-  await b.close()
-}
+})

@@ -1,21 +1,13 @@
-import { chromium } from 'playwright'
+import { test, controlClock } from '../browser.mjs'
 import assert from 'node:assert/strict'
 import { gameUrl, screenshots } from '../paths.mjs'
 
 const capture = screenshots('swing-types')
-const b = await chromium.launch({
-  channel: 'chrome',
-  args: ['--enable-unsafe-swiftshader', '--mute-audio'],
-})
 // The middle fastball leaves at 1050 and takes 61200 / 152 * 1.9 ms.
 const plate = 1050 + (61200 / 152) * 1.9
-async function play(options, swing, expected, name) {
-  const p = await b.newPage(options)
-  p.on('pageerror', (e) => assert.fail(e))
+async function play(p, options, swing, expected, name) {
+  await controlClock(p)
   await p.addInitScript(() => {
-    Math.random = () => 0.5
-    window.clock = 0
-    performance.now = () => window.clock
     localStorage.setItem(
       'nightbat.practice.v1',
       JSON.stringify({ profile: 0, level: 1, balls: 0, picks: [0], zones: [4] }),
@@ -37,6 +29,11 @@ async function play(options, swing, expected, name) {
   if (options.hasTouch) {
     // Every button has to be large enough, on screen and clear of the others.
     const { width, height } = options.viewport
+    await p.waitForFunction(() =>
+      [...document.querySelectorAll('[data-swing]')].every(
+        (button) => getComputedStyle(button).transform === 'none',
+      ),
+    )
     const boxes = []
     for (const id of ['#swing', '#contact', '#power', '#pause', 'aside'])
       boxes.push(await p.locator(id).boundingBox())
@@ -50,35 +47,34 @@ async function play(options, swing, expected, name) {
         )
     }
   }
-  await p.close()
 }
 const desktop = { viewport: { width: 900, height: 600 } }
-try {
-  const runs = [
-    [desktop, (p) => p.keyboard.press('Space'), ''],
-    [desktop, (p) => p.keyboard.press('q'), ' · 컨택', 'desktop'],
-    [desktop, (p) => p.keyboard.press('e'), ' · 파워'],
-    [desktop, (p) => p.mouse.click(450, 366, { button: 'right' }), ' · 파워'],
-  ]
-  for (const [width, height] of [
-    [320, 568],
-    [390, 844],
-    [568, 320],
-    [844, 390],
+
+const runs = [
+  [desktop, (p) => p.keyboard.press('Space'), ''],
+  [desktop, (p) => p.keyboard.press('q'), ' · 컨택', 'desktop'],
+  [desktop, (p) => p.keyboard.press('e'), ' · 파워'],
+  [desktop, (p) => p.mouse.click(450, 366, { button: 'right' }), ' · 파워'],
+]
+for (const [width, height] of [
+  [320, 568],
+  [390, 844],
+  [568, 320],
+  [844, 390],
+])
+  for (const [id, label] of [
+    ['contact', ' · 컨택'],
+    ['power', ' · 파워'],
   ])
-    for (const [id, label] of [
-      ['contact', ' · 컨택'],
-      ['power', ' · 파워'],
+    runs.push([
+      { viewport: { width, height }, hasTouch: true, isMobile: true },
+      (p) => p.tap('#' + id),
+      label,
+      id + '-' + width,
     ])
-      runs.push([
-        { viewport: { width, height }, hasTouch: true, isMobile: true },
-        (p) => p.tap('#' + id),
-        label,
-        id + '-' + width,
-      ])
-  // Pages are independent, so run a few at a time.
-  while (runs.length) await Promise.all(runs.splice(0, 3).map((run) => play(...run)))
-} finally {
-  await b.close()
+for (const [index, [options, swing, expected, name]] of runs.entries()) {
+  test.describe(name || 'desktop ' + index, () => {
+    test.use(options)
+    test('swing ' + expected, async ({ page }) => play(page, options, swing, expected, name))
+  })
 }
-console.log('Keyboard, mouse and touch swing types passed')

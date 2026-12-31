@@ -1,10 +1,8 @@
 import { gameUrl, screenshots } from '../paths.mjs'
 const capture = screenshots('touch')
-import { chromium } from 'playwright'
-const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
-try {
-  const p = await browser.newPage({ hasTouch: true, viewport: { width: 844, height: 390 } })
-  p.on('pageerror', console.log)
+import { test } from '../browser.mjs'
+test.use({ hasTouch: true, viewport: { width: 844, height: 390 } })
+test('touch', async ({ page: p }) => {
   await p.goto(gameUrl)
   await p.waitForSelector('canvas + canvas', { timeout: 5000 })
   await p.tap('#start')
@@ -25,6 +23,4 @@ try {
   await p.waitForTimeout(1400)
   await p.mouse.click(195, 500)
   console.log(await p.innerText('body'))
-} finally {
-  await browser.close()
-}
+})

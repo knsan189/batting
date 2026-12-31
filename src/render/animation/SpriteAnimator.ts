@@ -1,0 +1,54 @@
+import * as T from 'three'
+
+export type ShadowFactory = (radius: number, opacity: number) => T.Mesh
+
+export function frame(map: T.Texture, x = 0.5, y = 0) {
+  return { material: new T.SpriteMaterial({ map, alphaTest: 0.15 }), center: new T.Vector2(x, y) }
+}
+type Frame = ReturnType<typeof frame>
+
+// Each frame shares the atlas image, but retains its own UVs and foot anchor.
+export function sheet(atlas: T.Texture, anchors: [number, number][]) {
+  return anchors.map(([x, y], i) => {
+    const map = atlas.clone()
+    map.repeat.set(1 / 3, 1 / 2)
+    map.offset.set((i % 3) / 3, i < 3 ? 0.5 : 0)
+    return frame(map, x / 512, 1 - y / 512)
+  })
+}
+export function loadAtlas(url: string, onLoad?: (texture: T.Texture<HTMLImageElement>) => void) {
+  const atlas = new T.TextureLoader().load(url, onLoad)
+  atlas.colorSpace = T.SRGBColorSpace
+  return atlas
+}
+
+// Sample from game time or distance, so pausing and seeking never advance a second clock.
+export function cycle<T>(frames: readonly T[], phase: number) {
+  return frames[Math.floor(phase) % frames.length]
+}
+
+export function actor(scene: T.Scene, blob: ShadowFactory, scale: number, first: Frame) {
+  const sprite = new T.Sprite(first.material)
+  sprite.center.copy(first.center)
+  sprite.scale.setScalar(scale)
+  const shadow = blob(1, 0.38)
+  shadow.scale.set(1.15, 0.5, 1)
+  scene.add(sprite)
+  function show(pose: Frame) {
+    sprite.material = pose.material
+    sprite.center.copy(pose.center)
+  }
+  function place(x: number, y: number, z: number) {
+    sprite.position.set(x, 0.024 + y, z)
+    shadow.position.set(x, 0.03, z + 0.05)
+  }
+  function visible(value: boolean) {
+    sprite.visible = shadow.visible = value
+  }
+  function move(pose: Frame, x: number, y: number, z: number, camera: T.Vector3, active: boolean) {
+    show(pose)
+    place(x, y, z)
+    visible(active && Math.hypot(camera.x - x, camera.z - z) >= 4.5)
+  }
+  return { sprite, show, place, visible, move }
+}

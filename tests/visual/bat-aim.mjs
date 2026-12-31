@@ -1,9 +1,8 @@
 import { gameUrl, screenshots } from '../paths.mjs'
-import { chromium } from 'playwright'
+import { test } from '../browser.mjs'
 const capture = screenshots('bat-aim')
-const b = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
-try {
-  const p = await b.newPage({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } })
+test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } })
+test('bat aim', async ({ page: p }) => {
   await p.addInitScript(() => {
     performance.now = () => 100
   })
@@ -27,6 +26,4 @@ try {
   await p.mouse.move(475, 175)
   await p.waitForTimeout(150)
   await p.screenshot({ path: capture('mouse.png') })
-} finally {
-  await b.close()
-}
+})

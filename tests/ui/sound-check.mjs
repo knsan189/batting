@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
-import { chromium } from 'playwright'
+import { test } from '../browser.mjs'
 import assert from 'node:assert/strict'
 import { gameUrl } from '../paths.mjs'
 
@@ -11,13 +11,10 @@ const synth = await build({
   format: 'iife',
   globalName: 'synth',
 })
-const b = await chromium.launch({
-  channel: 'chrome',
-  args: ['--enable-unsafe-swiftshader', '--mute-audio'],
-})
-try {
+test.use({ viewport: { width: 900, height: 600 } })
+test('sound', async ({ page: p, context }) => {
   // Render each sound offline and measure it.
-  const lab = await b.newPage()
+  const lab = await context.newPage()
   await lab.addScriptTag({ content: synth.outputFiles[0].text })
   const levels = await lab.evaluate(async () => {
     const result = {}
@@ -44,6 +41,7 @@ try {
     }
     return result
   })
+  await lab.close()
   console.table(levels)
   for (const { peak } of Object.values(levels)) assert(peak > 0.01 && peak < 1.7)
   assert(levels.clean.peak > 2 * levels.weak.peak)
@@ -51,8 +49,6 @@ try {
   assert(levels.cheer.last > 2 && levels.ambience.peak < 0.3)
 
   // Count the sources each game event starts: noise bursts and tones.
-  const p = await b.newPage({ viewport: { width: 900, height: 600 } })
-  p.on('pageerror', (e) => assert.fail(e))
   await p.addInitScript(() => {
     window.clock = 0
     performance.now = () => window.clock
@@ -84,7 +80,10 @@ try {
   const plate = 1050 + (61200 / 152) * 1.9
   const at = async (time) => {
     await p.evaluate((t) => (window.clock = t), time)
-    await p.waitForTimeout(120)
+    await p.evaluate(
+      () =>
+        new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    )
     return p.evaluate(() => {
       const n = window.started
       window.started = 0
@@ -115,7 +114,4 @@ try {
   assert.equal(await p.evaluate(() => window.contexts.length), 1)
   await p.reload()
   assert.equal(await p.getAttribute('#sound', 'aria-pressed'), 'false')
-} finally {
-  await b.close()
-}
-console.log('Sound levels, event timing, mute and pause passed')
+})

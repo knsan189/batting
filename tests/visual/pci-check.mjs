@@ -1,19 +1,13 @@
 import { gameUrl, screenshots } from '../paths.mjs'
 const capture = screenshots('pci')
-import { chromium } from 'playwright'
-const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
-try {
-  const p = await browser.newPage({
-    hasTouch: true,
-    isMobile: true,
-    viewport: { width: 390, height: 844 },
-  })
-  p.on('pageerror', console.error)
-  await p.addInitScript(() => {
-    Math.random = () => 0.5
-    window.clock = 0
-    performance.now = () => window.clock
-  })
+import { test, controlClock } from '../browser.mjs'
+test.use({
+  hasTouch: true,
+  isMobile: true,
+  viewport: { width: 390, height: 844 },
+})
+test('pci', async ({ page: p }) => {
+  await controlClock(p)
   await p.goto(gameUrl)
   await p.waitForSelector('canvas + canvas')
   await p.tap('#start')
@@ -29,6 +23,4 @@ try {
     await p.waitForTimeout(220)
     await p.screenshot({ path: capture('pci-' + width + '-' + time + '.png') })
   }
-} finally {
-  await browser.close()
-}
+})

@@ -1,16 +1,10 @@
 import { gameUrl, screenshots } from '../paths.mjs'
 const capture = screenshots('mobile')
-import { chromium } from 'playwright'
+import { test, controlClock } from '../browser.mjs'
 import assert from 'node:assert/strict'
-const b = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
-try {
-  const p = await b.newPage({ hasTouch: true, isMobile: true })
-  p.on('pageerror', console.error)
-  await p.addInitScript(() => {
-    Math.random = () => 0.5
-    window.clock = 0
-    performance.now = () => window.clock
-  })
+test.use({ hasTouch: true, isMobile: true })
+test('mobile', async ({ page: p }) => {
+  await controlClock(p)
   for (const [width, height] of [
     [390, 844],
     [844, 390],
@@ -59,6 +53,4 @@ try {
     await p.tap('#pause')
     await p.waitForSelector('#start')
   }
-} finally {
-  await b.close()
-}
+})

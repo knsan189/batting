@@ -1,10 +1,9 @@
 import { gameUrl, screenshots } from '../paths.mjs'
-import { chromium } from 'playwright'
+import { test } from '../browser.mjs'
 import assert from 'node:assert/strict'
-const b = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
 const capture = screenshots('lobby')
-try {
-  const p = await b.newPage({ isMobile: true, hasTouch: true })
+test.use({ isMobile: true, hasTouch: true })
+test('lobby', async ({ page: p }) => {
   await p.goto(gameUrl)
   await p.waitForSelector('#start')
   await p.locator('.key-art').evaluate((img) => img.decode())
@@ -23,6 +22,4 @@ try {
     }
     await p.screenshot({ path: capture('title-' + width + '.png') })
   }
-} finally {
-  await b.close()
-}
+})

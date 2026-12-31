@@ -1,9 +1,7 @@
 import { gameUrl } from '../paths.mjs'
-import { chromium } from 'playwright'
-const b = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
-try {
-  const p = await b.newPage({ viewport: { width: 900, height: 600 } })
-  p.on('pageerror', console.log)
+import { test } from '../browser.mjs'
+test.use({ viewport: { width: 900, height: 600 } })
+test('flight', async ({ page: p }) => {
   await p.addInitScript(() => {
     Math.random = () => 0.5
   })
@@ -37,6 +35,4 @@ try {
     await p.waitForTimeout(450)
     await p.click('#pause')
   }
-} finally {
-  await b.close()
-}
+})

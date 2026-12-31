@@ -75,20 +75,7 @@ export function createView(app: Application) {
     setCamera(mode, game.mirror)
     const elapsed = game.playing ? now - game.release : -Infinity
     const { x: px, y: py } = aim
-    delivery(
-      elapsed < -720
-        ? 0
-        : elapsed < -360
-          ? 1
-          : elapsed < -85
-            ? 2
-            : elapsed < 65
-              ? 3
-              : elapsed < 420
-                ? 4
-                : 5,
-      game.left,
-    )
+    delivery(elapsed, game.left)
     if (game.current) spinBall(game.current, now)
     const arrival = game.current?.duration ?? 0
     dimPitcher(
@@ -119,7 +106,7 @@ export function createView(app: Application) {
       const time = seconds * playback
       // Watch the throw from the foul side, so that the runner does not cross the picture.
       const turn = play?.relay ? MathUtils.smoothstep(time, play.time, play.relay.release + 0.3) : 0
-      render(pos, f * f * (3 - 2 * f), azimuth + (-0.45 - azimuth) * turn, play, time)
+      const trail = render(pos, f * f * (3 - 2 * f), azimuth + (-0.45 - azimuth) * turn, play, time)
       if (seconds < 0.16) {
         const hit = project(path[0])
         const progress = seconds / 0.16
@@ -129,12 +116,13 @@ export function createView(app: Application) {
           alpha: 1 - progress,
         })
       }
-      for (let j = 1; j <= 18 && j <= i; j++) {
+      for (let j = 1; trail > 0 && j <= 18 && j <= i; j++) {
+        if (play?.relay && time >= play.relay.release && (i - j) * dt < play.relay.release) break
         const pt = project(path[i - j])
         if (pt.z < 1 && pt.z > 0)
           g.circle(((1 + pt.x) * w) / 2, ((1 - pt.y) * h) / 2, 3 * (1 - j / 20)).fill({
             color: 0xd3ff58,
-            alpha: 0.65 * (1 - j / 19),
+            alpha: trail * 0.65 * (1 - j / 19),
           })
       }
 
