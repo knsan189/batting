@@ -1,8 +1,18 @@
 import { Vector3 } from 'three'
-import { advance, choose, coordinates, isLeft, type Options, type Pitch } from './practice'
+import {
+  advance,
+  choose,
+  coordinates,
+  defaults,
+  isLeft,
+  levels,
+  type Options,
+  type Pitch,
+} from './practice'
 import { collide, swingPath } from './bat'
 import {
   assist,
+  exitBonus,
   gradePci,
   gradeTiming,
   idealShift,
@@ -16,6 +26,17 @@ import { simulateFlight, flightTime, playTime, type Flight } from './flight'
 export type Aim = { x: number; y: number }
 const clamp = (v: number) => Math.min(1, Math.max(-1, v))
 const pitchEnd = 360
+// Moves the launch angle towards a line drive without changing the speed or direction.
+const lineDrive = (12 * Math.PI) / 180
+function levelOut(velocity: Vector3, share: number) {
+  const flat = Math.hypot(velocity.x, velocity.z)
+  if (!share || !flat) return
+  const speed = velocity.length()
+  const launch = Math.atan2(velocity.y, flat)
+  const angle = launch + (lineDrive - launch) * share
+  const scale = (speed * Math.cos(angle)) / flat
+  velocity.set(velocity.x * scale, speed * Math.sin(angle), velocity.z * scale)
+}
 
 // All timestamps are milliseconds on the same monotonic clock supplied by the caller.
 export class Session {
@@ -32,6 +53,7 @@ export class Session {
   // -1 for a left-handed batter. The swing is always computed for a right-handed one, with the
   // pitch, the aim and the resulting contact mirrored.
   mirror = 1
+  difficulty = levels[defaults.level]
   private count = { balls: 0, strikes: 0 }
   displayCount = this.count
   private pitches = 0
@@ -48,6 +70,9 @@ export class Session {
   result = ''
   best = false
 
+  get pciSize() {
+    return swings[this.swingType].pci * this.difficulty.pci
+  }
   get playing() {
     return !!this.current
   }
@@ -81,6 +106,7 @@ export class Session {
   start(now: number, options: Options) {
     // The pitcher stays for the whole plate appearance unless the setting names the other hand.
     if (!this.pitches || options.hand) this.left = isLeft(options)
+    this.difficulty = levels[options.level]
     this.mirror = options.bats === 1 ? -1 : 1
     this.current = choose(options, this.count, this.left)
     this.release = now + 1050
@@ -132,9 +158,10 @@ export class Session {
 
   hit(now: number, aim: Aim, type: SwingType = 'normal') {
     if (!this.current || this.result || now < this.release) return
-    const { pci, window, power } = swings[type]
+    const { power, level } = swings[type]
+    const window = swings[type].window * this.difficulty.window
     const pressed = now - this.plate
-    const { tx, ty, duration } = this.current
+    const { tx, ty, duration, pace } = this.current
     const shift = idealShift(tx * this.mirror)
     const ms = Math.round(pressed + 90 - shift)
     const correction = timingCorrection(ms, window)
@@ -143,6 +170,7 @@ export class Session {
     this.aim = { ...aim }
     this.timing = ms
     this.swingType = type
+    const pci = this.pciSize
     this.swingAt = now + correction
     const target = { x: tx, y: ty }
     this.grades = { timing: gradeTiming(ms, duration, window), pci: gradePci(aim, target, pci) }
@@ -156,12 +184,13 @@ export class Session {
       90 - 54 * clamp(error / 85),
       (17 * shift) / duration,
     )
-    const contact = collide(this.swing, offset, (t) => this.mirrored(t))
+    const contact = collide(this.swing, offset, (t) => this.mirrored(t), pace)
     if (!contact) {
       this.record('헛스윙')
       return
     }
-    contact.velocity.multiplyScalar(power)
+    contact.velocity.multiplyScalar(power * exitBonus(this.grades.timing, this.grades.pci))
+    levelOut(contact.velocity, level)
     contact.velocity.x *= this.mirror
     this.flight = simulateFlight(this.point(contact.ms), contact)
     const { kind, speed, angle } = this.flight

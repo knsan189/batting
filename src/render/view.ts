@@ -3,7 +3,6 @@ import { MathUtils } from 'three'
 import { render, project, fit, delivery, pitchScreen } from './field'
 import { moveBat } from './bat'
 import { playback } from '../game/flight'
-import { swings } from '../game/judge'
 import type { Session, Aim } from '../game/session'
 
 export function createView(app: Application) {
@@ -128,19 +127,22 @@ export function createView(app: Application) {
     }
     render(game.ball(now))
     if (game.flight) return
-    g.rect(x - u, y - 1.3 * u, 2 * u, 2.6 * u)
-      .fill({ color: 0x071321, alpha: 0.15 })
-      .stroke({ color: 0xffffff, width: 1.5, alpha: 0.68 })
-    for (const i of [-1, 1]) {
-      g.moveTo(x + (i * u) / 3, y - 1.3 * u).lineTo(x + (i * u) / 3, y + 1.3 * u)
-      g.moveTo(x - u, y + (i * u * 1.3) / 3).lineTo(x + u, y + (i * u * 1.3) / 3)
+    // The strike zone fades out as the pitcher starts his motion and comes back with the call.
+    const zone = game.stage(now) === 'analysis' ? 1 : 1 - MathUtils.smoothstep(elapsed, -720, -420)
+    if (zone > 0) {
+      g.rect(x - u, y - 1.3 * u, 2 * u, 2.6 * u)
+        .fill({ color: 0x071321, alpha: 0.15 * zone })
+        .stroke({ color: 0xffffff, width: 1.5, alpha: 0.68 * zone })
+      for (const i of [-1, 1]) {
+        g.moveTo(x + (i * u) / 3, y - 1.3 * u).lineTo(x + (i * u) / 3, y + 1.3 * u)
+        g.moveTo(x - u, y + (i * u * 1.3) / 3).lineTo(x + u, y + (i * u * 1.3) / 3)
+      }
+      g.stroke({ color: 0xffffff, alpha: 0.25 * zone, width: 1 })
     }
-    const tracking = elapsed >= 0 && !game.result
-    g.stroke({ color: 0xffffff, alpha: tracking ? 0.1 : 0.25, width: 1 })
     const missed = game.marker(now)
     const a = x + (missed ? game.aim.x : px) * u,
       b = y + (missed ? game.aim.y : py) * u
-    drawPCI(a, b, swings[game.swingType].pci)
+    drawPCI(a, b, game.pciSize)
 
     revealPitch()
     if (missed) {

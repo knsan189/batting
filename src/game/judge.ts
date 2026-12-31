@@ -3,13 +3,20 @@ import type { Aim } from './session'
 export type Tier = 'perfect' | 'good' | 'weak' | 'miss'
 export type Grade = { tier: Tier; label: string }
 
-// PCI size, timing window and exit speed relative to a normal swing.
+// PCI size and timing window relative to a normal swing, share of the simulated exit speed that is
+// kept, and how much of the launch angle is levelled out towards a line drive.
 export const swings = {
-  normal: { name: '일반', pci: 1, window: 1, power: 1 },
-  contact: { name: '컨택', pci: 1.25, window: 1.25, power: 0.88 },
-  power: { name: '파워', pci: 0.75, window: 0.8, power: 1.1 },
+  normal: { name: '일반', pci: 1, window: 1, power: 0.82, level: 0 },
+  contact: { name: '컨택', pci: 1.25, window: 1.25, power: 0.68, level: 0.47 },
+  power: { name: '파워', pci: 0.74, window: 0.76, power: 0.88, level: 0 },
 }
 export type SwingType = keyof typeof swings
+
+// Precision turns into exit speed, so that a perfect swing clearly beats a merely good one.
+const precision = { perfect: 0.08, good: 0.03, weak: 0, miss: 0 }
+export function exitBonus(timing: Grade, placement: Grade) {
+  return 1 + precision[timing.tier] + precision[placement.tier]
+}
 
 // Milliseconds of timing error for an 800 ms pitch. Faster pitches leave narrower windows.
 // Beyond "good", even a well-aimed ball rarely stays fair.
@@ -54,7 +61,7 @@ export function assist(aim: Aim, ball: Aim, size = 1): Aim {
   const distance = pciDistance(aim, ball, size)
   const help = Math.min(1, Math.max(0, (1.35 - distance) / 0.35))
   // The remaining error at the edge is the same for every PCI size.
-  const side = 1 - 0.6 / size
+  const side = Math.max(0, 1 - 0.6 / size)
   const lift = 1 - (0.36 - 0.24 * Math.max(0, 1 - distance)) / size
   return {
     x: ball.x + (aim.x - ball.x) * (1 - side * help),

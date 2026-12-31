@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Dialog } from '@base-ui/react/dialog'
 import { SlidersHorizontal, X } from 'lucide-react'
-import { defaults, hands, profiles, sides, types } from '../game/practice'
+import { defaults, hands, levels, profiles, sides, types } from '../game/practice'
 import { useGameUI } from './store'
 
 const row = 'flex items-center justify-between gap-3'
@@ -82,13 +82,13 @@ export function PracticeSettings() {
               </select>
             </label>
             <label>
-              체감 속도
+              난이도
               <select
                 id="level"
                 value={draft.level}
                 onChange={(e) => set({ ...draft, level: +e.target.value })}
               >
-                {['느리게', '보통', '빠르게', '실제 속도'].map((name, i) => (
+                {levels.map(({ name }, i) => (
                   <option key={name} value={i}>
                     {name}
                   </option>
@@ -127,6 +127,7 @@ export function PracticeSettings() {
               </select>
             </label>
           </div>
+          <small id="levelHint">{levels[draft.level].hint}</small>
           <div className={row}>
             구종 선택 <b className="pick-count">{draft.picks.length}/8</b>
             <button id="allTypes" onClick={() => set({ ...draft, picks: defaults.picks })}>

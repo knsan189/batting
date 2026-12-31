@@ -84,7 +84,9 @@ export function swingPath(x: number, y: number, yaw: number, impact: number, dep
 export type Swing = ReturnType<typeof swingPath>
 // Closest point on the revolved bat profile in axial/radial coordinates.
 const outline = profile.map(([r, z]) => [z > 0 && z < 0.31 ? Math.max(r, 0.015) : r, z])
-export function collide(path: Swing, offset: number, pitch: (ms: number) => T.Vector3) {
+// `pace` is how much slower than reality the pitch is shown. The bat always moves at full speed, so
+// the impact uses the real speed of the pitch. Otherwise slow settings would also weaken the hit.
+export function collide(path: Swing, offset: number, pitch: (ms: number) => T.Vector3, pace = 1) {
   const { pose, point, axis } = path
   function sample(t: number) {
     pose(t)
@@ -133,7 +135,7 @@ export function collide(path: Swing, offset: number, pitch: (ms: number) => T.Ve
       .multiplyScalar(2000)
     const incoming = pitch(ms + 0.25)
       .sub(pitch(ms - 0.25))
-      .multiplyScalar(2000)
+      .multiplyScalar(2000 * pace)
     const closing = batV.clone().sub(incoming).dot(normal)
     if (closing <= 0) return
     // Effective mass and restitution fall off away from the sweet spot.

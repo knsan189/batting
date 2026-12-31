@@ -15,6 +15,51 @@ export const profiles = [
   { name: '강속구형', mix: [0, 1, 2, 6], scatter: 0.93 },
   { name: '변화구형', mix: [0, 3, 4, 5, 7], scatter: 0.6 },
 ]
+// `pace` stretches the flight of the pitch. PCI and window scale the batter's margins. The rest is
+// how well the pitcher uses the count: breaking balls when ahead, chases off the plate, and how often
+// he leaves one in the middle.
+export const levels = [
+  {
+    name: '루키',
+    hint: '느린 공 · 큰 PCI · 한가운데 공이 많음',
+    pace: 2.38,
+    pci: 1.2,
+    window: 1.25,
+    spin: 1,
+    chase: 0.2,
+    middle: 2,
+  },
+  {
+    name: '프로',
+    hint: '보통 속도 · 기본 PCI',
+    pace: 1.9,
+    pci: 1,
+    window: 1,
+    spin: 1.4,
+    chase: 0.6,
+    middle: 1.2,
+  },
+  {
+    name: '올스타',
+    hint: '빠른 공 · 작은 PCI · 유인구 승부',
+    pace: 1.43,
+    pci: 0.92,
+    window: 1,
+    spin: 1.8,
+    chase: 0.85,
+    middle: 0.8,
+  },
+  {
+    name: '레전드',
+    hint: '실제 구속 · 가장 작은 PCI · 구석을 찌르는 투수',
+    pace: 1,
+    pci: 0.85,
+    window: 1,
+    spin: 2.2,
+    chase: 1,
+    middle: 0.4,
+  },
+]
 export const hands = ['타석마다', '오른손', '왼손']
 export const sides = ['우타석', '좌타석']
 export const defaults = {
@@ -33,20 +78,23 @@ export function isLeft(o: Options) {
 }
 export type Count = { balls: number; strikes: number }
 export function choose(o: Options, c: Count, left = false) {
+  const { pace, spin, chase: bait, middle } = levels[o.level]
   const ahead = c.strikes === 2 && c.balls < 3
   const behind = c.balls > c.strikes
   const weights: number[] = o.picks.map((i) =>
-    i <= 2 ? (behind ? 2.4 : ahead ? 0.7 : 1.45) : ahead ? 1.8 : 1,
+    i <= 2 ? (behind ? 2.4 : ahead ? 0.7 : 1.45) : ahead ? spin : 1,
   )
   let draw = Math.random() * weights.reduce((a, b) => a + b)
   const idx = o.picks.findIndex((_, j) => (draw -= weights[j]) <= 0)
   const type = types[o.picks[Math.max(0, idx)]]
   const kmh = Math.round(type.min + Math.random() * (type.max - type.min))
   // Stretch the game clock at casual levels while keeping pitch speed ratios.
-  const duration = (61200 / kmh) * [2.38, 1.9, 1.43, 1][o.level]
+  const duration = (61200 / kmh) * pace
   const base = o.balls / 100
-  const chase = Math.random() < base + (ahead ? 0.85 : behind ? -0.8 : 0) * base * (1 - base)
-  const zone = o.zones[Math.floor(Math.random() * o.zones.length)]
+  const chase = Math.random() < base + (ahead ? bait : behind ? -0.8 : 0) * base * (1 - base)
+  const lane = (zone: number) => (zone === 4 ? middle : 1)
+  let spot = Math.random() * o.zones.reduce((sum, zone) => sum + lane(zone), 0)
+  const zone = o.zones.find((v) => (spot -= lane(v)) <= 0) ?? o.zones[0]
   const x = (zone % 3) - 1,
     y = Math.floor(zone / 3) - 1
   const scatter = profiles[o.profile].scatter
@@ -59,7 +107,7 @@ export function choose(o: Options, c: Count, left = false) {
     if (horizontal) tx = (x || Math.sign(type.run) * (left ? -1 : 1)) * (1.06 + Math.random() * 0.26)
     else ty = (y || (Math.random() < 0.75 ? 1 : -1)) * (1.36 + Math.random() * 0.31)
   }
-  return { type, kmh, duration, tx, ty, left }
+  return { type, kmh, duration, pace, tx, ty, left }
 }
 export type Pitch = ReturnType<typeof choose>
 export function coordinates(p: Pitch, offset: number) {

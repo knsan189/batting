@@ -113,13 +113,7 @@ function Analysis({ score: s }: { score: Score }) {
         <path
           id="aim"
           transform={
-            'translate(' +
-            (60 + s.aim.x * 26) +
-            ' ' +
-            (60 + s.aim.y * 26) +
-            ') scale(' +
-            swings[s.swingType].pci +
-            ')'
+            'translate(' + (60 + s.aim.x * 26) + ' ' + (60 + s.aim.y * 26) + ') scale(' + s.pciSize + ')'
           }
           d="M-6 -8 C-17 -6 -17 6 -6 8 M6 -8 C17 -6 17 6 6 8 M-14 0H-10 M14 0H10"
           fill="none"

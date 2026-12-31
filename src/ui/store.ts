@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { defaults, hands, profiles, sides, types, type Options } from '../game/practice'
+import { defaults, hands, levels, profiles, sides, types, type Options } from '../game/practice'
 import type { Session } from '../game/session'
 
 const key = 'nightbat.practice.v1'
@@ -23,7 +23,7 @@ function readOptions(): Options {
       indices(saved.picks, types.length) &&
       indices(saved.zones, 9) &&
       profiles[saved.profile] &&
-      [0, 1, 2, 3].includes(saved.level) &&
+      levels[saved.level] &&
       Number.isFinite(saved.balls) &&
       saved.balls >= 0 &&
       saved.balls <= 100
@@ -85,6 +85,7 @@ function snapshot(game: Session, stage: ReturnType<Session['stage']>) {
     grades,
     perfectPerfect,
     swingType,
+    pciSize: game.pciSize,
     result: pending && flight ? flight.kind : result,
     best,
     metrics,

@@ -44,8 +44,13 @@ for (let i = 0; i < 4; i++) {
 }
 assert.equal(game.result, '볼넷')
 assert.equal(game.history.length, 2)
-const plate = start()
-game.hit(plate - 90, { x: game.current.tx, y: game.current.ty })
+// Pitches are random, so swing until a ball stays in the park for a fielder.
+let plate
+for (let i = 0; i < 200 && !game.flight?.play; i++) {
+  plate = start()
+  game.hit(plate - 90, { x: game.current.tx, y: game.current.ty })
+}
+assert(game.flight?.play)
 assert(game.flight && game.flight.speed > 0)
 // The ball is still in play. The call comes when a fielder has it.
 assert.equal(game.stage(plate + 100), 'flight')

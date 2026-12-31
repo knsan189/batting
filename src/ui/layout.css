@@ -610,3 +610,7 @@ aside,
     padding: 0 4px;
   }
 }
+#levelHint {
+  display: block;
+  margin-top: 6px;
+}

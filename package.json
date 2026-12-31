@@ -6,7 +6,7 @@
     "dev": "vite",
     "typecheck": "tsc",
     "build": "tsc && vite build",
-    "test": "tsc && node tests/game/practice-test.mjs && node tests/game/miss-check.mjs && node tests/game/walls.mjs && node tests/game/judgement.mjs",
+    "test": "tsc && node tests/game/practice-test.mjs && node tests/game/miss-check.mjs && node tests/game/walls.mjs && node tests/game/judgement.mjs && node tests/game/fielding.mjs",
     "test:ui": "vite build && node tests/visual/lobby-check.mjs && node tests/ui/practice-check.mjs && node tests/ui/mobile-check.mjs && node tests/ui/sound-check.mjs && node tests/ui/swing-types.mjs",
     "format": "prettier --write src tests main.ts vite.config.ts",
     "test:visual": "vite build && node tests/visual/analysis-check.mjs && node tests/visual/flight-check.mjs && node tests/visual/pci-check.mjs && node tests/visual/sd-check.mjs && node tests/visual/swing-check.mjs && node tests/visual/touch-check.mjs && node tests/visual/view-check.mjs && node tests/visual/foul-walls.mjs && node tests/visual/bat-aim.mjs"

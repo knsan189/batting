@@ -7,6 +7,7 @@ const bundle = await build({
     contents: `export { Session } from './session'
       export { gradeTiming, idealShift } from './judge'
       export { simulateFlight } from './flight'
+      export { choose, levels } from './practice'
       export { Vector3 } from 'three'`,
     resolveDir: fileURLToPath(new URL('../../src/game/', import.meta.url)),
     loader: 'ts',
@@ -15,7 +16,7 @@ const bundle = await build({
   write: false,
   format: 'esm',
 })
-const { Session, gradeTiming, idealShift, simulateFlight, Vector3 } = await import(
+const { Session, gradeTiming, idealShift, simulateFlight, choose, levels, Vector3 } = await import(
   'data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64')
 )
 
@@ -147,4 +148,59 @@ for (const [bats, sign] of [
   game.hit(game.release + duration - 90 - 28, { x: tx, y: ty })
   assert.equal(Math.sign(game.flight.azimuth), sign)
 }
+
+// How slowly the pitch is shown must not change how hard a perfect swing is hit.
+function perfects(level, type) {
+  const tally = { speed: 0, homers: 0, outs: 0 }
+  const count = 500
+  for (let i = 0; i < count; i++) {
+    const game = new Session()
+    game.start(0, { ...options, level })
+    const { tx, ty, duration } = game.current
+    game.hit(game.release + duration - 90 + idealShift(tx), { x: tx, y: ty }, type)
+    assert(game.perfectPerfect)
+    tally.speed += (game.flight.speed * 3.6) / count
+    if (game.flight.kind === '홈런') tally.homers += 1 / count
+    if (game.flight.play?.out) tally.outs += 1 / count
+  }
+  return tally
+}
+for (const type of ['normal', 'contact', 'power']) {
+  const results = levels.map((_, level) => perfects(level, type))
+  const spread = (key) =>
+    Math.max(...results.map((r) => r[key])) - Math.min(...results.map((r) => r[key]))
+  assert(spread('speed') < 5, `${type} speed ${spread('speed')}`)
+  assert(spread('homers') < 0.15, `${type} homers ${spread('homers')}`)
+  // Perfect swings are rewarded on every level.
+  for (const { outs } of results) assert(outs < 0.45, `${type} outs ${outs}`)
+}
+// The same batter does worse on every harder level, and has less room for error.
+const averages = levels.map((_, level) => {
+  const game = new Session()
+  for (let i = 0; i < 1500; i++) {
+    game.start(0, { ...options, level, zones: [0, 1, 2, 3, 4, 5, 6, 7, 8] })
+    const { tx, ty, duration } = game.current
+    const noise = (size) => (Math.random() + Math.random() + Math.random() - 1.5) * size
+    game.hit(game.release + duration - 90 + idealShift(tx) + noise(55), {
+      x: tx + noise(0.36),
+      y: ty + noise(0.36),
+    })
+  }
+  return game.hits / game.atBats
+})
+const falls = (list) => list.every((v, i) => !i || v < list[i - 1])
+assert(falls(averages), averages.join(' '))
+assert(falls(levels.map((v) => v.pci)) && falls(levels.map((v) => v.pace)))
+// Better pitchers leave fewer balls in the middle and chase more when ahead.
+const ahead = { balls: 0, strikes: 2 }
+const every = { ...options, zones: [0, 1, 2, 3, 4, 5, 6, 7, 8], balls: 30 }
+const habits = levels.map((_, level) => {
+  const pitches = Array.from({ length: 6000 }, () => choose({ ...every, level }, ahead))
+  const share = (test) => pitches.filter(test).length / pitches.length
+  return {
+    middle: share(({ tx, ty }) => Math.abs(tx) < 0.33 && Math.abs(ty) < 0.43),
+    strikes: share(({ tx, ty }) => Math.abs(tx) <= 1 && Math.abs(ty) <= 1.3),
+  }
+})
+assert(falls(habits.map((h) => h.middle)) && falls(habits.map((h) => h.strikes)))
 console.log('Home runs, PCI contact and squared-up calls passed')

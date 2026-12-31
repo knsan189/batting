@@ -54,7 +54,9 @@ export function field(path: Vector3[], dt: number, airborne: number, liner: bool
     // Flies are caught overhead. Grounders are scooped up once they come down.
     if (y > (i < airborne ? 2.4 : 1.4)) continue
     for (const [j, f] of fielders.entries()) {
-      const range = reach + f.speed * Math.max(0, i * dt - f.react)
+      // Line drives give infielders less time to read the ball than a bounce does.
+      const react = i < airborne && liner ? f.react + 0.2 : f.react
+      const range = reach + f.speed * Math.max(0, i * dt - react)
       const distance = Math.hypot(x - f.x, z - f.z)
       if (distance <= range) {
         index = i

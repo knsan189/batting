@@ -1,6 +1,6 @@
 import { ChevronsRight, Target, Gauge, CircleDot, MousePointer2, Hand } from 'lucide-react'
 import artwork from '../assets/title.png'
-import { profiles } from '../game/practice'
+import { levels, profiles } from '../game/practice'
 import { average, useGameUI } from './store'
 import { PracticeSettings } from './PracticeSettings'
 
@@ -61,7 +61,7 @@ export function Lobby({ start, touch }: { start: () => void; touch: boolean }) {
             </span>
             <span>
               <Gauge />
-              {['느리게', '보통', '빠르게', '실제 속도'][options.level]}
+              {levels[options.level].name}
             </span>
             <span>
               <Target />
