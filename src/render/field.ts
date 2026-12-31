@@ -68,10 +68,19 @@ export function delivery(frame: number, left: boolean) {
   sheet.offset.set((frame % 3) / 3, frame < 3 ? 0.5 : 0)
   pitcher.center.set(0.5, 1 - [187, 187, 187, 186, 185, 185][frame] / 200)
 }
+// The ball flies in front of the pitcher, whose white trousers, number and face hide it.
+// Darken him while the pitch is on its way.
+const lit = new T.Color(0xffffff)
+const dimmed = new T.Color(0x747a9c)
+export function dimPitcher(amount: number) {
+  pitcher.material.color.lerpColors(lit, dimmed, amount)
+}
 // Distance of the batting camera behind the plate. Close up, perspective holds every pitch above the
 // zone until the last moment. From further back with a longer lens, high and low pitches separate
 // earlier. The camera that follows the ball uses the wide lens of a 3 m distance.
-const back = 6
+// Portrait screens are narrow, so they stay closer to keep the pitcher from filling the view.
+const distance = { landscape: 6, portrait: 4 }
+let back = distance.landscape
 const wide = 3
 let focal = 1
 let horizon = 0.37
@@ -89,7 +98,9 @@ export function fit(width: number, height: number, unit: number, centerY: number
   screenHeight = height
   camera.aspect = width / height
   // Match the off-axis projection to the PCI center at the plate.
-  horizon = width > height ? 0.31 : 0.37
+  const landscape = width > height
+  back = landscape ? distance.landscape : distance.portrait
+  horizon = landscape ? 0.31 : 0.37
   base.set(0, 0.95 + (centerY - horizon * height) / plateScale, back)
 }
 export function render(p?: T.Vector3, follow = 0, azimuth = 0, play?: Play, time = 0) {
@@ -117,7 +128,7 @@ export function render(p?: T.Vector3, follow = 0, azimuth = 0, play?: Play, time
     ball.position.copy(p)
     ball.rotation.z = performance.now() * 0.008
     // A visual size floor keeps the released ball readable without changing its collision radius.
-    const minPx = 5.2 - 1.7 * follow
+    const minPx = 6.6 - 3.1 * follow
     ball.scale.setScalar(Math.hypot(1, (minPx * camera.position.distanceTo(p)) / (0.0366 * focal)))
     shadow.scale.setScalar(0.58 + 0.42 * follow)
     shadow.position.set(p.x, 0.034, p.z)

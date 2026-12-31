@@ -1,6 +1,6 @@
 import { Application, Graphics } from 'pixi.js'
 import { MathUtils } from 'three'
-import { render, project, fit, delivery, pitchScreen } from './field'
+import { render, project, fit, delivery, dimPitcher, pitchScreen } from './field'
 import { moveBat } from './bat'
 import { playback } from '../game/flight'
 import type { Session, Aim } from '../game/session'
@@ -44,8 +44,8 @@ export function createView(app: Application) {
     const { center, radius } = screen
     const bx = ((center.x + 1) * w) / 2,
       by = ((1 - center.y) * h) / 2
-    hole.circle(bx, by, radius + 2.5).fill(0xffffff)
-    rim.circle(bx, by, radius + 0.6).stroke({ width: 1.5, color: 0x091423, alpha: 0.88 })
+    hole.circle(bx, by, radius + 3.2).fill(0xffffff)
+    rim.circle(bx, by, radius + 1.1).stroke({ width: 2.6, color: 0x091423, alpha: 0.95 })
   }
   let w = 0,
     h = 0,
@@ -81,6 +81,13 @@ export function createView(app: Application) {
                 ? 4
                 : 5,
       game.left,
+    )
+    const arrival = game.current?.duration ?? 0
+    dimPitcher(
+      game.flight
+        ? 1 - MathUtils.smoothstep(game.elapsedFlight(now), 0, 0.25)
+        : MathUtils.smoothstep(elapsed, 0, 160) *
+            (1 - MathUtils.smoothstep(elapsed, arrival + 120, arrival + 400)),
     )
 
     moveBat(
