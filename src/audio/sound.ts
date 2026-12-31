@@ -1,0 +1,69 @@
+import type { Session } from '../game/session'
+import { ambience, cheer, crack, mitt, whiteNoise, whoosh } from './synth'
+
+// Plays the session's events. Reads the game state each frame and never changes it.
+export function createSound() {
+  let ctx: AudioContext | undefined
+  let master: GainNode
+  let noise: AudioBuffer
+  let out: GainNode | undefined
+  let swing = -Infinity,
+    pitch = 0,
+    done = true
+
+  // Browsers only allow audio after a user gesture, so call this from the start button.
+  function start() {
+    try {
+      if (!ctx) {
+        ctx = new AudioContext()
+        master = ctx.createGain()
+        master.gain.value = 0.8
+        master.connect(ctx.createDynamicsCompressor()).connect(ctx.destination)
+        noise = whiteNoise(ctx)
+      }
+      stop()
+      out = ctx.createGain()
+      out.gain.value = 0
+      out.connect(master)
+      ambience({ ctx, out, noise })
+      void ctx.resume().catch(() => {})
+    } catch {
+      /* The game stays playable without an audio device. */
+    }
+  }
+  function stop() {
+    // Dropping the bus also cuts off cheers that are still fading.
+    out?.disconnect()
+    out = undefined
+    void ctx?.suspend().catch(() => {})
+  }
+
+  function update(game: Session, now: number, enabled: boolean) {
+    if (!ctx || !out || !game.playing) return
+    out.gain.setTargetAtTime(enabled ? 1 : 0, ctx.currentTime, 0.02)
+    const audio = { ctx, out, noise }
+    const at = ctx.currentTime
+    if (game.release !== pitch) {
+      pitch = game.release
+      swing = -Infinity
+      done = false
+    }
+    if (game.swingAt !== swing) {
+      swing = game.swingAt
+      whoosh(audio, at)
+    }
+    if (done) return
+    const { flight } = game
+    if (flight) {
+      if (game.elapsedFlight(now) < 0) return
+      done = true
+      crack(audio, at, Math.min(1, Math.max(0, (flight.speed - 12) / 36)), game.best)
+      if (flight.kind === '홈런') cheer(audio, at + 0.25, 1)
+      else if (game.best) cheer(audio, at + 0.2, 0.25)
+    } else if (now >= game.caughtAt) {
+      done = true
+      mitt(audio, at)
+    }
+  }
+  return { start, stop, update }
+}

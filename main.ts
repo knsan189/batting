@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import { Application } from 'pixi.js'
+import { createSound } from './src/audio/sound'
 import { Session } from './src/game/session'
 import { bindControls } from './src/input/controls'
 import { createView } from './src/render/view'
@@ -21,11 +22,13 @@ async function boot() {
   const game = new Session()
   const aim = { x: 0, y: 0 }
   const view = createView(app)
+  const sound = createSound()
   publish(game, performance.now())
   mountHud({
     start: () => {
       const now = performance.now()
       game.start(now, useGameUI.getState().options)
+      sound.start()
       publish(game, now)
     },
     pause,
@@ -42,6 +45,7 @@ async function boot() {
     if (!game.playing) return
     releaseStick()
     game.stop()
+    sound.stop()
     publish(game, performance.now())
   }
   addEventListener('blur', pause)
@@ -53,6 +57,7 @@ async function boot() {
     const now = performance.now()
     game.tick(now, aim, useGameUI.getState().options)
     publish(game, now)
+    sound.update(game, now, useGameUI.getState().sound)
     view.draw(game, aim, now)
   })
 }

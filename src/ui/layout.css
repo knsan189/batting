@@ -257,6 +257,7 @@ p {
 }
 header,
 #pause,
+#sound,
 #score,
 .stats,
 .appearance,
@@ -275,6 +276,7 @@ header {
 }
 #score,
 .stats,
+#sound,
 #pause {
   background: #08142cf2;
   border: 1px solid #91b5eb50;
@@ -338,6 +340,7 @@ header {
 #perfect {
   color: var(--lime);
 }
+#sound,
 #pause {
   position: absolute;
   top: var(--top);
@@ -345,6 +348,16 @@ header {
   width: 44px;
   justify-content: center;
 }
+#sound {
+  z-index: 2;
+}
+#sound[aria-pressed='false'] {
+  color: #8fa3c4;
+}
+.playing #sound {
+  top: calc(var(--top) + 52px);
+}
+#sound:active,
 #pause:active {
   background: #273d63;
 }

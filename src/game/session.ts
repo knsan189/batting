@@ -7,6 +7,21 @@ export type Aim = { x: number; y: number }
 const clamp = (v: number) => Math.min(1, Math.max(-1, v))
 const pitchEnd = 360
 
+// Timing error in milliseconds that still puts a well-aimed ball in play.
+export const goodTiming = 30
+// Half-extents of the drawn PCI in zone units.
+const pci = { x: 0.72, y: 0.36 }
+
+// The bat is far thinner than the PCI. Pull the swing towards a ball inside the PCI so that
+// its edge still makes weak contact, then fade the help out just beyond the edge.
+export function assist(aim: Aim, ball: Aim): Aim {
+  const dx = aim.x - ball.x,
+    dy = aim.y - ball.y
+  const edge = ((dx / pci.x) ** 4 + (dy / pci.y) ** 4) ** 0.25
+  const help = Math.min(1, Math.max(0, (1.35 - edge) / 0.35))
+  return { x: ball.x + dx * (1 - 0.4 * help), y: ball.y + dy * (1 - 0.64 * help) }
+}
+
 // All timestamps are milliseconds on the same monotonic clock supplied by the caller.
 export class Session {
   current?: Pitch
@@ -35,6 +50,10 @@ export class Session {
   }
   private get plate() {
     return this.release + (this.current?.duration ?? 0)
+  }
+  // The catcher sits behind the plate, past the last moment a late swing can reach the ball.
+  get caughtAt() {
+    return this.plate + 90
   }
   elapsedFlight(now: number) {
     return (now - this.contactAt) / 1000
@@ -99,20 +118,25 @@ export class Session {
     this.aim = { ...aim }
     this.timing = ms
     this.swingAt = now
-    this.swing = swingPath(aim.x, aim.y, clamp(ms / 96) * 1.12, 90 - 54 * clamp(ms / 85), 0)
+    const { x, y } = assist(aim, { x: this.current.tx, y: this.current.ty })
+    this.swing = swingPath(x, y, clamp(ms / 96) * 1.12, 90 - 54 * clamp(ms / 85), 0)
     const contact = collide(this.swing, offset, (t) => this.point(t))
     if (!contact) {
       this.record('헛스윙')
       return
     }
-    this.best =
-      contact.quality > 0.77 &&
-      Math.abs(ms) <= 30 &&
-      contact.velocity.length() > 37 &&
-      -contact.velocity.z > contact.velocity.length() * 0.7
     this.flight = simulateFlight(this.point(contact.ms), contact)
+    const { kind, speed, angle } = this.flight
+    this.best =
+      kind === '홈런' ||
+      (contact.quality > 0.77 &&
+        Math.abs(ms) <= goodTiming &&
+        speed > 37 &&
+        angle >= 5 &&
+        angle <= 40 &&
+        -contact.velocity.z > speed * 0.7)
     this.contactAt = this.plate + contact.ms
-    this.record(this.flight.kind)
+    this.record(kind)
   }
 
   private record(kind: string) {

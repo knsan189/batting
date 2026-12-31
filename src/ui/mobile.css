@@ -319,3 +319,9 @@ button {
     position: static;
   }
 }
+/* The upright report spans the full width, right where the sound button sits. */
+@media (orientation: portrait) {
+  .touch #analysis ~ #sound {
+    display: none;
+  }
+}

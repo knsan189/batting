@@ -29,6 +29,7 @@ Node.js 24 이상을 기준으로 `npm ci` 후 `npm run dev`를 실행합니다.
 - `src/game/practice.ts`에서 구종, 배합, 코스, 카운트 규칙을 정의합니다.
 - `src/game/bat.ts`에서 계산한 배트 윤곽과 자세를 충돌 검사와 3D 표시에 함께 사용합니다. `flight.ts`는 충돌 후 비행과 바운드를 계산합니다.
 - `src/input/controls.ts`는 마우스와 터치 좌표를 존 중심 기준 PCI 좌표로 변환합니다.
+- `src/audio/`는 타격음, 헛스윙, 미트, 관중 소리를 Web Audio로 합성합니다. 음원 파일은 없으며, `sound.ts`가 매 프레임 Session 상태를 읽어 재생합니다.
 - `src/render/`는 Three.js 경기장 및 배트, PixiJS 타격 커서와 타구 잔상을 그립니다.
 - `src/ui/Hud.tsx`는 React 점수판, 타격 분석, 모바일 조작 버튼과 Motion 전환을 표시합니다.
 - `src/ui/PracticeSettings.tsx`는 Base UI 대화상자와 Lucide 아이콘을 사용합니다. 편집 중인 설정은 적용할 때만 저장합니다.

@@ -3,6 +3,14 @@ import { defaults, profiles, types, type Options } from '../game/practice'
 import type { Session } from '../game/session'
 
 const key = 'nightbat.practice.v1'
+const soundKey = 'nightbat.sound.v1'
+function readSound() {
+  try {
+    return localStorage.getItem(soundKey) !== 'off'
+  } catch {
+    return true
+  }
+}
 function readOptions(): Options {
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? 'null')
@@ -74,10 +82,22 @@ export const useGameUI = create<{
   touch: boolean
   options: Options
   save: (o: Options) => void
-}>((set) => ({
+  sound: boolean
+  toggleSound: () => void
+}>((set, get) => ({
   score: null,
   touch: navigator.maxTouchPoints > 0,
   options: readOptions(),
+  sound: readSound(),
+  toggleSound() {
+    const sound = !get().sound
+    set({ sound })
+    try {
+      localStorage.setItem(soundKey, sound ? 'on' : 'off')
+    } catch {
+      /* Session only. */
+    }
+  },
   save(options) {
     set({ options })
     try {

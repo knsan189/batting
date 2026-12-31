@@ -2,6 +2,9 @@ import { Vector3 as V } from 'three'
 import type { Collision } from './bat'
 import { collideFoulWall, fenceRadius, wallHeight, seatHeight } from './boundary'
 
+// Home runs stay visible up to just in front of the crowd backdrop.
+const backdrop = 153
+
 export function simulateFlight(contact: V, hit: Collision) {
   const velocity = hit.velocity.clone()
   const speed = velocity.length()
@@ -10,7 +13,8 @@ export function simulateFlight(contact: V, hit: Collision) {
   const foul = Math.abs(azimuth) > Math.PI / 4
   const tip = foul && velocity.z > 0 && speed < 24
   const prev = new V()
-  let cleared = false
+  let cleared = false,
+    homer = false
   const p = contact.clone(),
     origin = p.clone(),
     path = [p.clone()]
@@ -26,7 +30,7 @@ export function simulateFlight(contact: V, hit: Collision) {
     velocity.addScaledVector(accel, dt)
     prev.copy(p)
     p.addScaledVector(velocity, dt)
-    if (!cleared) cleared = collideFoulWall(prev, p, velocity) === 'over'
+    if (!cleared && !homer) cleared = collideFoulWall(prev, p, velocity) === 'over'
     if (cleared && p.y <= seatHeight(p)) {
       p.y = seatHeight(p)
       carry = Math.hypot(p.x - origin.x, p.z - origin.z)
@@ -34,10 +38,27 @@ export function simulateFlight(contact: V, hit: Collision) {
       break
     }
     const radius = Math.hypot(p.x, p.z)
-    if (!cleared && radius > fenceRadius - 0.1 && p.y < wallHeight + 0.1) {
-      const normal = new V(p.x, 0, p.z).normalize()
-      if (velocity.dot(normal) > 0) velocity.reflect(normal).multiplyScalar(0.5)
-      p.addScaledVector(normal, fenceRadius - 0.1 - radius)
+    const fence = fenceRadius - 0.1
+    if (!cleared && !homer && radius > fence) {
+      // Judge the height where the ball crosses the fence, not where it comes down.
+      const from = Math.hypot(prev.x, prev.z)
+      const height = prev.y + ((p.y - prev.y) * (fence - from)) / (radius - from)
+      if (landed < 0 && height > wallHeight + 0.0366) {
+        if (foul) cleared = true
+        else homer = true
+      } else {
+        const normal = new V(p.x, 0, p.z).normalize()
+        if (velocity.dot(normal) > 0) velocity.reflect(normal).multiplyScalar(0.5)
+        p.addScaledVector(normal, fence - radius)
+      }
+    }
+    if (homer) {
+      // Carry is measured to the ground even when the crowd hides the landing.
+      p.y = Math.max(0.065, p.y)
+      if (radius < backdrop) path.push(p.clone())
+      if (p.y > 0.065) continue
+      carry = Math.hypot(p.x - origin.x, p.z - origin.z)
+      break
     }
     if (p.y <= 0.065) {
       if (landed < 0) {
@@ -58,11 +79,13 @@ export function simulateFlight(contact: V, hit: Collision) {
     ? tip
       ? '파울팁'
       : '파울'
-    : angle < 7
-      ? '땅볼'
-      : angle < 25
-        ? '라인드라이브'
-        : '뜬공'
+    : homer
+      ? '홈런'
+      : angle < 7
+        ? '땅볼'
+        : angle < 25
+          ? '라인드라이브'
+          : '뜬공'
 
   return { speed, angle, azimuth, side, kind, carry, path, dt, location: hit.location }
 }

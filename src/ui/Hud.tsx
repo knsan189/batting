@@ -2,8 +2,9 @@ import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import { motion, MotionConfig } from 'motion/react'
 import { Lobby } from './Lobby'
-import { Pause, Crosshair } from 'lucide-react'
+import { Pause, Crosshair, Volume2, VolumeX } from 'lucide-react'
 import { useGameUI, type Score } from './store'
+import { goodTiming } from '../game/session'
 
 function Scoreboard({ score: s }: { score: Score }) {
   return (
@@ -63,7 +64,9 @@ function Message({ score: s }: { score: Score }) {
       title = s.result
       detail =
         s.current!.type.name +
-        (s.timing === null ? '' : ' · ' + (Math.abs(s.timing) <= 45 ? '좋은 타이밍' : timing(s.timing)))
+        (s.timing === null
+          ? ''
+          : ' · ' + (Math.abs(s.timing) <= goodTiming ? '좋은 타이밍' : timing(s.timing)))
     }
   }
   return (
@@ -81,7 +84,15 @@ function Analysis({ score: s }: { score: Score }) {
     ms = s.timing
   const error = Math.abs(ms ?? 0)
   const grade =
-    ms === null ? undefined : error <= 12 ? '정확' : error <= 45 ? '좋음' : ms < 0 ? '빠름' : '늦음'
+    ms === null
+      ? undefined
+      : error <= 12
+        ? '정확'
+        : error <= goodTiming
+          ? '좋음'
+          : ms < 0
+            ? '빠름'
+            : '늦음'
   return (
     <div id="analysis" className={s.best ? 'perfect' : !f ? 'taken' : 'contact'}>
       <div>
@@ -139,7 +150,7 @@ function Analysis({ score: s }: { score: Score }) {
           <b>○ PCI</b>　<i className="text-[#ff795d]">● 공</i>
         </small>
         <output id="timing" data-grade={grade}>
-          {ms !== null && error <= 45 ? grade + ' · ' : ''}
+          {ms !== null && error <= goodTiming ? grade + ' · ' : ''}
           {timing(ms)}
         </output>
       </div>
@@ -158,6 +169,8 @@ type Actions = { start: () => void; pause: () => void }
 function Hud({ start, pause }: Actions) {
   const score = useGameUI((s) => s.score)!
   const touch = useGameUI((s) => s.touch)
+  const sound = useGameUI((s) => s.sound)
+  const toggleSound = useGameUI((s) => s.toggleSound)
   const playing = score.stage !== 'idle'
   return (
     <MotionConfig reducedMotion="user">
@@ -172,6 +185,9 @@ function Hud({ start, pause }: Actions) {
         </aside>
         <button id="pause" aria-label="일시정지" hidden={!playing} onClick={pause}>
           <Pause fill="currentColor" size={19} />
+        </button>
+        <button id="sound" aria-label="소리" aria-pressed={sound} onClick={toggleSound}>
+          {sound ? <Volume2 size={20} /> : <VolumeX size={20} />}
         </button>
         <button id="swing" hidden={!playing}>
           <svg width="34" height="31" viewBox="0 0 36 32" aria-hidden="true">
