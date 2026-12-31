@@ -2,6 +2,7 @@ import { Application, Graphics } from 'pixi.js'
 import { MathUtils } from 'three'
 import { render, project, fit, delivery, dimPitcher, pitchScreen } from './field'
 import { moveBat } from './bat'
+import { spinBall } from './ball'
 import { playback } from '../game/flight'
 import type { Session, Aim } from '../game/session'
 
@@ -82,6 +83,7 @@ export function createView(app: Application) {
                 : 5,
       game.left,
     )
+    if (game.current) spinBall(game.current, now)
     const arrival = game.current?.duration ?? 0
     dimPitcher(
       game.flight
@@ -134,7 +136,7 @@ export function createView(app: Application) {
     }
     render(game.ball(now))
     if (game.flight) return
-    // The strike zone fades out as the pitcher starts his motion and comes back with the call.
+    // The strike zone fades to its corners as the pitcher starts his motion and comes back with the call.
     const zone = game.stage(now) === 'analysis' ? 1 : 1 - MathUtils.smoothstep(elapsed, -720, -420)
     if (zone > 0) {
       g.rect(x - u, y - 1.3 * u, 2 * u, 2.6 * u)
@@ -145,6 +147,24 @@ export function createView(app: Application) {
         g.moveTo(x - u, y + (i * u * 1.3) / 3).lineTo(x + u, y + (i * u * 1.3) / 3)
       }
       g.stroke({ color: 0xffffff, alpha: 0.25 * zone, width: 1 })
+    }
+    if (zone < 1) {
+      const arm = 0.24 * u
+      for (const dark of [true, false]) {
+        for (const i of [-1, 1])
+          for (const j of [-1, 1]) {
+            const cx = x + i * u,
+              cy = y + j * 1.3 * u
+            g.moveTo(cx - i * arm, cy)
+              .lineTo(cx, cy)
+              .lineTo(cx, cy - j * arm)
+          }
+        g.stroke({
+          width: dark ? 4 : 2,
+          color: dark ? 0x071321 : 0xffffff,
+          alpha: (dark ? 0.35 : 0.8) * (1 - zone),
+        })
+      }
     }
     const missed = game.marker(now)
     const a = x + (missed ? game.aim.x : px) * u,

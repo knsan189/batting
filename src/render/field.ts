@@ -10,6 +10,7 @@ export const V = T.Vector3
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(50, 1, 0.02, 500)
 import { swingGroup } from './bat'
+import { ball, ballRadius } from './ball'
 scene.add(swingGroup)
 const renderer = new T.WebGLRenderer({ canvas: document.querySelector('#park')!, antialias: true })
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
@@ -19,23 +20,10 @@ const { dirt } = addGround(scene)
 const sky = addSky(scene)
 const { fans, sparkle } = addOutfield(scene)
 addFoulWalls(scene, dirt, fans)
-const ball = new T.Mesh(
-  new T.SphereGeometry(0.0366, 28, 18),
-  new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0x999999 }),
-)
 scene.add(ball, new T.HemisphereLight(0xffffff, 0xe1cdd2, 2))
 const sun = new T.DirectionalLight(0xffe2c0, 2.3)
 sun.position.set(-4, 8, 3)
 scene.add(sun)
-for (const side of [-1, 1]) {
-  const seam = new T.Mesh(
-    new T.TorusGeometry(0.031, 0.0016, 6, 48),
-    new T.MeshBasicMaterial({ color: 0xd22b32 }),
-  )
-  seam.position.x = side * 0.019
-  seam.rotation.y = Math.PI / 2
-  ball.add(seam)
-}
 function blob(radius: number, opacity: number) {
   const mesh = new T.Mesh(
     new T.CircleGeometry(radius, 48),
@@ -126,10 +114,9 @@ export function render(p?: T.Vector3, follow = 0, azimuth = 0, play?: Play, time
       camera.lookAt(look)
     }
     ball.position.copy(p)
-    ball.rotation.z = performance.now() * 0.008
     // A visual size floor keeps the released ball readable without changing its collision radius.
     const minPx = 6.6 - 3.1 * follow
-    ball.scale.setScalar(Math.hypot(1, (minPx * camera.position.distanceTo(p)) / (0.0366 * focal)))
+    ball.scale.setScalar(Math.hypot(1, (minPx * camera.position.distanceTo(p)) / (ballRadius * focal)))
     shadow.scale.setScalar(0.58 + 0.42 * follow)
     shadow.position.set(p.x, 0.034, p.z)
   }
@@ -144,7 +131,7 @@ export function pitchScreen() {
   const depth = camera.position.z - ball.position.z
   if (!ball.visible || depth < 0.15) return
   const center = project(ball.position)
-  return { center, radius: (0.0366 * ball.scale.x * focal) / depth }
+  return { center, radius: (ballRadius * ball.scale.x * focal) / depth }
 }
 
 export function project(point: T.Vector3) {
