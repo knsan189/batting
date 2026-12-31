@@ -1,0 +1,112 @@
+* {
+  box-sizing: border-box;
+  touch-action: none;
+  user-select: none;
+}
+body {
+  margin: 0;
+  background: #081426;
+  color: white;
+  font:
+    bold 15px Arial,
+    sans-serif;
+  overflow: hidden;
+}
+#analysis {
+  position: fixed;
+  left: 3%;
+  bottom: 12%;
+  background: #08172bf7;
+  border: 1px solid #68819985;
+  border-radius: 14px;
+  padding: 12px 14px;
+  width: 266px;
+  pointer-events: none;
+  box-shadow: 0 6px 26px #00152d55;
+  font-size: 13px;
+}
+#analysis div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#analysis small {
+  font-size: 11px;
+  color: #afc1d6;
+}
+#analysis svg {
+  width: 110px;
+  margin-left: -5px;
+}
+#analysis article {
+  flex: 1;
+  line-height: 1.8;
+  text-align: right;
+}
+#analysis article div {
+  font-size: 12px;
+}
+#analysis hr {
+  border: 0;
+  border-top: 1px solid #344560;
+  margin: 5px 0;
+}
+#meter {
+  position: relative;
+  background: linear-gradient(90deg, #ef8256, #ffd578 32%, #bcfb63 46% 54%, #ffd578 68%, #ef8256);
+  height: 5px;
+  border-radius: 6px;
+  margin: 9px 0 5px;
+}
+#analysis #meter[hidden] {
+  display: none;
+}
+#meter[hidden] + #scale {
+  display: none;
+}
+#needle {
+  position: absolute;
+  width: 3px;
+  height: 13px;
+  top: -4px;
+  box-shadow: 0 0 0 1px #091427;
+  background: white;
+}
+#analysis:not([hidden]) ~ footer {
+  display: none;
+}
+@media (max-width: 1020px), (max-height: 540px) {
+  #analysis {
+    transform-origin: left top;
+    transform: scale(0.78);
+    top: 13%;
+    bottom: auto;
+    left: 2%;
+  }
+}
+@media (max-height: 440px) {
+  #analysis {
+    transform: scale(0.66);
+  }
+}
+@media (max-width: 620px) and (orientation: landscape) {
+  #analysis {
+    transform: scale(0.56);
+  }
+}
+@media (orientation: portrait) {
+  #analysis {
+    top: 8%;
+    left: 50%;
+    transform-origin: top center;
+    transform: translateX(-50%) scale(0.79);
+  }
+  #analysis:not([hidden]) ~ section {
+    display: none;
+  }
+}
+@media (orientation: portrait) and (max-height: 730px) {
+  #analysis {
+    transform: translateX(-50%) scale(0.67);
+  }
+}

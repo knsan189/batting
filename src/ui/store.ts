@@ -1,0 +1,97 @@
+import { create } from 'zustand'
+import { defaults, profiles, types, type Options } from '../game/practice'
+import type { Session } from '../game/session'
+
+const key = 'nightbat.practice.v1'
+function readOptions(): Options {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) ?? 'null')
+    const indices = (list: unknown, limit: number) =>
+      Array.isArray(list) &&
+      list.length > 0 &&
+      list.every((i) => Number.isInteger(i) && i >= 0 && i < limit)
+    if (
+      saved &&
+      indices(saved.picks, types.length) &&
+      indices(saved.zones, 9) &&
+      profiles[saved.profile] &&
+      [0, 1, 2, 3].includes(saved.level) &&
+      Number.isFinite(saved.balls) &&
+      saved.balls >= 0 &&
+      saved.balls <= 100
+    )
+      return saved
+  } catch {
+    /* Private browsing can disable local storage. */
+  }
+  return defaults
+}
+
+function snapshot(game: Session, stage: ReturnType<Session['stage']>) {
+  const {
+    total,
+    hits,
+    perfect,
+    atBat,
+    displayCount,
+    current,
+    aim,
+    timing,
+    result,
+    best,
+    flight,
+    paused,
+    release,
+  } = game
+  const metrics = flight && {
+    speed: flight.speed,
+    angle: flight.angle,
+    carry: flight.carry,
+    location: flight.location,
+    side: flight.side,
+  }
+  return {
+    stage,
+    release,
+    total,
+    hits,
+    perfect,
+    atBat,
+    displayCount,
+    current,
+    aim,
+    timing,
+    result,
+    best,
+    metrics,
+    paused,
+    history: game.history.slice(-10).reverse(),
+  }
+}
+export type Score = ReturnType<typeof snapshot>
+export const useGameUI = create<{
+  score: Score | null
+  touch: boolean
+  options: Options
+  save: (o: Options) => void
+}>((set) => ({
+  score: null,
+  touch: navigator.maxTouchPoints > 0,
+  options: readOptions(),
+  save(options) {
+    set({ options })
+    try {
+      localStorage.setItem(key, JSON.stringify(options))
+    } catch {
+      /* Session only. */
+    }
+  },
+}))
+
+// Keep positions, raw inputs, and the flight sample buffer outside React.
+export function publish(game: Session, now: number) {
+  const old = useGameUI.getState().score
+  const stage = game.stage(now)
+  if (old && stage === old.stage && game.release === old.release && game.total === old.total) return
+  useGameUI.setState({ score: snapshot(game, stage) })
+}

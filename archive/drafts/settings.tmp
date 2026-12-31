@@ -1,0 +1,16 @@
+<button id="setup">연습 설정</button>
+<dialog id="settings" aria-labelledby="settingsTitle">
+<div class="row"><h2 id="settingsTitle">타격 연습 설정</h2><button id="cancelOptions" aria-label="닫기">×</button></div>
+<div class="row">
+<label>체감 속도<select id="level"><option>느리게</option><option>보통</option><option>빠르게</option><option>실제 속도</option></select></label>
+<label>투수 유형<select id="profile"><option>균형형</option><option>강속구형</option><option>변화구형</option></select></label>
+</div>
+<div class="row">구종 선택<button id="allTypes">전체 선택</button></div>
+<div class="choices" id="picks"></div>
+<div class="row">투구 코스<button id="allZones">전체 선택</button></div>
+<div class="row"><div class="choices" id="zones"></div>
+<label>볼 비율 <b id="pct"></b><input type="range" min="0" max="100" step="5" id="ratio">
+<small>카운트에 따라 볼 배합이 달라져요. 0%는 스트라이크만, 100%는 유인구만 나와요.</small></label></div>
+<details><summary>최근 타석 기록</summary><div id="history">아직 끝난 타석이 없어요.</div></details>
+<div class="row actions"><button id="resetOptions">기본값</button><button id="saveOptions">설정 적용</button></div>
+</dialog>

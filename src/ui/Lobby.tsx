@@ -1,0 +1,95 @@
+import { ChevronsRight, Target, Gauge, CircleDot, MousePointer2, Hand } from 'lucide-react'
+import artwork from '../assets/title.png'
+import { profiles } from '../game/practice'
+import { useGameUI } from './store'
+import { PracticeSettings } from './PracticeSettings'
+
+export function Lobby({ start, touch }: { start: () => void; touch: boolean }) {
+  const options = useGameUI((state) => state.options)
+  const score = useGameUI((state) => state.score)!
+  const paused = score.paused
+  return (
+    <main className="lobby">
+      <img src={artwork} alt="" className="key-art" draggable={false} />
+      <div className="intro">
+        <div className="wordmark" aria-label="Night Bat">
+          <svg viewBox="0 0 350 156" aria-hidden="true">
+            <g transform="translate(34 0) skewX(-13)" strokeWidth="3" strokeLinejoin="round">
+              <text
+                x="0"
+                y="72"
+                fill="white"
+                stroke="white"
+                textLength="310"
+                lengthAdjust="spacingAndGlyphs"
+              >
+                NIGHT
+              </text>
+              <text
+                x="0"
+                y="149"
+                fill="var(--lime)"
+                stroke="var(--lime)"
+                textLength="206"
+                lengthAdjust="spacingAndGlyphs"
+              >
+                BAT
+              </text>
+              <path
+                fill="var(--lime)"
+                d="M215 148l28-63h19l-28 63zm26 0 28-63h19l-28 63zm26 0 28-63h19l-28 63z"
+              />
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div className="launch">
+        <div className="launch-title">
+          <i />
+          {paused ? '일시정지' : '타격 연습'}
+          <i />
+        </div>
+        {paused ? (
+          <div className="summary">
+            투구 {score.total}　 컨택 {score.hits}　 정타 {score.perfect}
+          </div>
+        ) : (
+          <div className="summary">
+            <span>
+              <CircleDot />
+              {profiles[options.profile].name}
+            </span>
+            <span>
+              <Gauge />
+              {['느리게', '보통', '빠르게', '실제 속도'][options.level]}
+            </span>
+            <span>
+              <Target />
+              구종 {options.picks.length}개
+            </span>
+          </div>
+        )}
+        <div className="launch-actions">
+          <button id="start" onClick={start}>
+            {paused ? '계속하기' : '연습 시작'}
+            <ChevronsRight strokeWidth={3} />
+          </button>
+          <PracticeSettings />
+        </div>
+        <div className="instructions">
+          {touch ? (
+            <>
+              <Hand size={15} />
+              왼손으로 조준 · 오른손으로 스윙
+            </>
+          ) : (
+            <>
+              <MousePointer2 size={15} />
+              마우스로 조준 · 클릭 또는 Space로 스윙
+            </>
+          )}
+        </div>
+      </div>
+    </main>
+  )
+}

@@ -1,0 +1,139 @@
+import { Application, Graphics } from 'pixi.js'
+import { render, project, fit, delivery, pitchScreen } from './field'
+import { moveBat } from './bat'
+import { playback } from '../game/flight'
+import type { Session, Aim } from '../game/session'
+
+export function createView(app: Application) {
+  const g = app.stage.addChild(new Graphics())
+  const hole = app.stage.addChild(new Graphics())
+  const rim = app.stage.addChild(new Graphics())
+  g.setMask({ mask: hole, inverse: true })
+  function drawPCI(a: number, b: number) {
+    const line = Math.min(3.4, Math.max(2.3, u * 0.043))
+    // Open the top and bottom along the incoming pitch's path.
+    for (const side of [-1, 1]) {
+      const X = (d: number) => a + side * u * d
+      g.moveTo(X(0.52), b - 0.36 * u)
+        .bezierCurveTo(X(0.79), b - 0.21 * u, X(0.79), b + 0.21 * u, X(0.52), b + 0.36 * u)
+        .stroke({ width: line * 0.55, color: 0xecffb5, alpha: 0.65, cap: 'round' })
+      const cy = b + side * u * 0.19
+      const d = line * 1.1
+      g.poly([a-d,cy,a,cy-d,a+d,cy,a,cy+d]).fill(0xd3ff58).stroke({width:1,color:0x102118})
+      for (const dark of [true, false]) {
+        g.moveTo(X(0.23), b - 0.3 * u)
+          .bezierCurveTo(X(0.65), b - 0.23 * u, X(0.65), b + 0.23 * u, X(0.23), b + 0.3 * u)
+          .moveTo(X(0.54), b)
+          .lineTo(X(0.4), b)
+          .stroke({
+            width: line + (dark ? 2 : 0),
+            cap: 'round',
+            color: dark ? 0x102118 : 0xd3ff58,
+            alpha: dark ? 0.78 : 1,
+          })
+      }
+    }
+  }
+  function revealPitch() {
+    const screen = pitchScreen()
+    if (!screen) return
+    const { center, radius } = screen
+    const bx = ((center.x + 1) * w) / 2,
+      by = ((1 - center.y) * h) / 2
+    hole.circle(bx, by, radius + 2.5).fill(0xffffff)
+    rim.circle(bx, by, radius + 0.6).stroke({ width: 1.5, color: 0x091423, alpha: 0.88 })
+  }
+  let w = 0,
+    h = 0,
+    x = 0,
+    y = 0,
+    u = 0
+  function resize() {
+    w = innerWidth
+    h = innerHeight
+    x = w / 2
+    const tall = h > w && navigator.maxTouchPoints > 0
+    y = h * (tall ? 0.554 : 0.61)
+    u = tall ? Math.min(h * 0.12, w * 0.185) : Math.min(h * 0.15, w * 0.18)
+    app.renderer.resize(w, h)
+    fit(w, h, u, y)
+  }
+  resize()
+  addEventListener('resize', resize)
+
+  function draw(game: Session, aim: Aim, now: number) {
+    const elapsed = game.playing ? now - game.release : -Infinity
+    const { x: px, y: py } = aim
+    delivery(
+      elapsed < -720
+        ? 0
+        : elapsed < -360
+          ? 1
+          : elapsed < -85
+            ? 2
+            : elapsed < 65
+              ? 3
+              : elapsed < 420
+                ? 4
+                : 5,
+    )
+
+    moveBat(game.playing ? now - game.swingAt : Infinity, game.swing, aim, (x * 0.28) / u, elapsed)
+    g.clear()
+    rim.clear()
+    hole.clear().rect(-10, -10, 1, 1).fill(0xffffff)
+    if (game.flight && game.elapsedFlight(now) >= 0) {
+      const seconds = game.elapsedFlight(now)
+      const { path, azimuth, dt } = game.flight!
+      const frame = Math.min(path.length - 1, (seconds * playback) / dt)
+      const i = Math.floor(frame)
+      const pos = path[i].clone().lerp(path[Math.min(i + 1, path.length - 1)], frame - i)
+      const f = Math.min(1, seconds / 0.32)
+      render(pos, f * f * (3 - 2 * f), azimuth)
+      if (seconds < 0.16) {
+        const hit = project(path[0])
+        const progress = seconds / 0.16
+        g.circle(((1+hit.x)*w)/2, ((1-hit.y)*h)/2, u*(0.18+0.45*progress))
+          .stroke({width: 3, color: game.best ? 0xd3ff58 : 0xffffff, alpha: 1-progress})
+      }
+      for (let j = 1; j <= 18 && j <= i; j++) {
+        const pt = project(path[i - j])
+        if (pt.z < 1 && pt.z > 0)
+          g.circle(((1 + pt.x) * w) / 2, ((1 - pt.y) * h) / 2, 3 * (1 - j / 20)).fill({
+            color: 0xd3ff58,
+            alpha: 0.65 * (1 - j / 19),
+          })
+      }
+
+      return
+    }
+    render(game.ball(now))
+    if (game.flight) return
+    g.rect(x - u, y - 1.3 * u, 2 * u, 2.6 * u)
+      .fill({ color: 0x071321, alpha: 0.15 })
+      .stroke({ color: 0xffffff, width: 1.5, alpha: 0.68 })
+    for (const i of [-1, 1]) {
+      g.moveTo(x + (i * u) / 3, y - 1.3 * u).lineTo(x + (i * u) / 3, y + 1.3 * u)
+      g.moveTo(x - u, y + (i * u * 1.3) / 3).lineTo(x + u, y + (i * u * 1.3) / 3)
+    }
+    const tracking = elapsed >= 0 && !game.result
+    g.stroke({ color: 0xffffff, alpha: tracking ? 0.1 : 0.25, width: 1 })
+    const missed = game.marker(now)
+    const a = x + (missed ? game.aim.x : px) * u,
+      b = y + (missed ? game.aim.y : py) * u
+    drawPCI(a, b)
+
+    revealPitch()
+    if (missed) {
+      const { tx, ty } = game.current!
+      const mx = x + tx * u,
+        my = y + ty * u,
+        r = Math.max(5, u * 0.085)
+      g.moveTo(a,b).lineTo(mx,my).stroke({color:0xffffff,width:1.5,alpha:0.75})
+      g.circle(mx, my, r + 3).fill(0x102037)
+      g.circle(mx, my, r + 1.5).fill(0xffffff)
+      g.circle(mx, my, r).fill(0xff493c)
+    }
+  }
+  return { draw, layout: () => ({ x, y, u }) }
+}

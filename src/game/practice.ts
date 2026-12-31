@@ -1,0 +1,84 @@
+// Break coefficients are signed in the catcher's view. Speeds are in km/h.
+export const types = [
+  { name: '포심', min: 145, max: 158, run: -0.1, drop: 0.55, late: 0 },
+  { name: '투심', min: 138, max: 150, run: -0.45, drop: 0.85, late: 0.2 },
+  { name: '커터', min: 135, max: 147, run: 0.21, drop: 0.72, late: 0.5 },
+  { name: '슬라이더', min: 128, max: 142, run: 0.46, drop: 0.97, late: 0.5 },
+  { name: '커브', min: 110, max: 128, run: 0.27, drop: 1.54, late: 0.25 },
+  { name: '체인지업', min: 120, max: 135, run: -0.31, drop: 1.09, late: 0.4 },
+  { name: '스플리터', min: 130, max: 145, run: -0.09, drop: 1.32, late: 0.88 },
+  { name: '스위퍼', min: 125, max: 138, run: 0.79, drop: 1.03, late: 0.33 },
+]
+export const profiles = [
+  { name: '균형형', mix: [0, 1, 2, 3, 4, 5, 6, 7], scatter: 0.77 },
+  { name: '강속구형', mix: [0, 1, 2, 6], scatter: 0.93 },
+  { name: '변화구형', mix: [0, 3, 4, 5, 7], scatter: 0.6 },
+]
+export const defaults = {
+  profile: 0,
+  level: 1,
+  balls: 30,
+  picks: types.map((_, i) => i),
+  zones: Array.from({ length: 9 }, (_, i) => i),
+}
+export type Options = typeof defaults
+export type Count = { balls: number; strikes: number }
+export function choose(o: Options, c: Count) {
+  const ahead = c.strikes === 2 && c.balls < 3
+  const behind = c.balls > c.strikes
+  const weights: number[] = o.picks.map((i) =>
+    i <= 2 ? (behind ? 2.4 : ahead ? 0.7 : 1.45) : ahead ? 1.8 : 1,
+  )
+  let draw = Math.random() * weights.reduce((a, b) => a + b)
+  const idx = o.picks.findIndex((_, j) => (draw -= weights[j]) <= 0)
+  const type = types[o.picks[Math.max(0, idx)]]
+  const kmh = Math.round(type.min + Math.random() * (type.max - type.min))
+  // Stretch the game clock at casual levels while keeping pitch speed ratios.
+  const duration = (61200 / kmh) * [2.38, 1.9, 1.43, 1][o.level]
+  const base = o.balls / 100
+  const chase = Math.random() < base + (ahead ? 0.85 : behind ? -0.8 : 0) * base * (1 - base)
+  const zone = o.zones[Math.floor(Math.random() * o.zones.length)]
+  const x = (zone % 3) - 1,
+    y = Math.floor(zone / 3) - 1
+  const scatter = profiles[o.profile].scatter
+  const miss = () => (Math.random() + Math.random() - 1) * scatter
+  let tx = ((x + miss() * 0.49) * 2) / 3,
+    ty = ((y + miss() * 0.49) * 2.6) / 3
+  if (chase) {
+    // Extend a chosen lane beyond the closest edge. Center-only drills mix all edges.
+    const horizontal = (x !== 0 && y === 0) || (Math.abs(x) === Math.abs(y) && Math.random() < 0.5)
+    if (horizontal) tx = (x || Math.sign(type.run)) * (1.06 + Math.random() * 0.26)
+    else ty = (y || (Math.random() < 0.75 ? 1 : -1)) * (1.36 + Math.random() * 0.31)
+  }
+  return { type, kmh, duration, tx, ty }
+}
+export type Pitch = ReturnType<typeof choose>
+export function coordinates(p: Pitch, offset: number) {
+  const t = 1 + offset / p.duration
+  const curve = t * (1 - t) * (1 + p.type.late * t)
+  return [
+    0.28 * p.tx * t - p.type.run * curve - 0.62 * (1 - t) ** 2,
+    1.8 + (0.95 - 0.28 * p.ty - 1.8) * t + p.type.drop * curve,
+    17 * (t - 1),
+  ] as const
+}
+export function advance(c: Count, result: string) {
+  let { balls, strikes } = c
+  let end = ''
+  switch (result) {
+    case '볼':
+      if (++balls === 4) end = '볼넷'
+      break
+    case '파울':
+      strikes = Math.min(2, strikes + 1)
+      break
+    case '파울팁':
+    case '헛스윙':
+    case '스트라이크':
+      if (++strikes === 3) end = '삼진'
+      break
+    default:
+      end = result
+  }
+  return { balls: end ? 0 : balls, strikes: end ? 0 : strikes, end }
+}

@@ -1,0 +1,37 @@
+{
+  "name": "night-bat",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc",
+    "standalone": "node pack.mjs",
+    "build": "tsc && vite build && node pack.mjs",
+    "test": "tsc && node tests/game/practice-test.mjs && node tests/game/miss-check.mjs && node tests/game/walls.mjs",
+    "test:ui": "node pack.mjs && node tests/visual/lobby-check.mjs && node tests/ui/practice-check.mjs && node tests/ui/mobile-check.mjs",
+    "format": "prettier --write src tests main.ts pack.mjs",
+    "test:visual": "node pack.mjs && node tests/visual/analysis-check.mjs && node tests/visual/flight-check.mjs && node tests/visual/pci-check.mjs && node tests/visual/sd-check.mjs && node tests/visual/swing-check.mjs && node tests/visual/touch-check.mjs && node tests/visual/view-check.mjs && node tests/visual/foul-walls.mjs && node tests/visual/bat-aim.mjs"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.10.0",
+    "lucide-react": "^1.97.0",
+    "motion": "^15.0.4",
+    "pixi.js": "^8.24.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  }
+}

@@ -1,0 +1,70 @@
+import { fileURLToPath } from 'node:url'
+import { build } from 'esbuild'
+import assert from 'node:assert/strict'
+
+// Bundle only the simulation. The tests run without a canvas, DOM or GPU.
+const bundle = await build({
+  entryPoints: [fileURLToPath(new URL('../../src/game/session.ts', import.meta.url))],
+  bundle: true,
+  write: false,
+  format: 'esm',
+})
+const { Session } = await import(
+  'data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64')
+)
+const options = { profile: 0, level: 1, balls: 0, picks: [3], zones: [4] }
+const game = new Session()
+const center = { x: 0, y: 0 }
+function start() {
+  game.start(0, options)
+  return game.release + game.current.duration
+}
+for (const delay of [-580, 70]) {
+  const plate = start()
+  game.hit(plate + delay, { x: 1.35, y: 1.7 })
+  game.hit(plate + delay + 1, center)
+  assert.equal(game.result, '헛스윙')
+  assert.equal(game.marker(plate), false)
+  const z = (ms) => game.ball(plate + ms).z
+  const velocity = (z(100) - z(0)) / 100
+  assert(velocity > 0 && Math.abs(velocity - (z(0) - z(-100)) / 100) < 1e-8)
+  assert.equal(game.ball(plate + 400), undefined)
+  assert(game.marker(plate + 400))
+  game.tick(plate + 3000, center, options)
+  assert(!game.marker(plate + 3000))
+}
+assert.equal(game.total, 2)
+assert.equal(game.displayCount.strikes, 2)
+game.tick(game.release + game.current.duration + 130, center, options)
+assert.equal(game.result, '삼진')
+assert.equal(game.history.length, 1)
+for (let i = 0; i < 4; i++) {
+  game.start(0, { ...options, balls: 100 })
+  game.tick(game.release + game.current.duration + 130, center, options)
+}
+assert.equal(game.result, '볼넷')
+assert.equal(game.history.length, 2)
+const plate = start()
+game.hit(plate - 90, { x: game.current.tx, y: game.current.ty })
+assert(game.flight && game.flight.speed > 0)
+assert.equal(game.stage(plate + 100), 'analysis')
+game.stop()
+assert.equal(game.stage(plate + 200), 'idle')
+assert.equal(game.ball(plate), undefined)
+console.log('Session: swing, marker, strikeout, walk, flight and pause passed')
+
+// The ready pose tracks aim, but moving the stick after the swing cannot redirect contact.
+const path = game.swing
+const low = { x: -1.35, y: 1.7 },
+  high = { x: 1.35, y: -1.7 }
+path.pose(Infinity, low)
+const lower = path.point.clone()
+path.pose(Infinity, high)
+assert(path.point.x > lower.x && path.point.y > lower.y)
+path.pose(path.impact, low)
+const grip = path.point.clone(),
+  axis = path.axis.clone()
+path.pose(path.impact, high)
+assert(grip.equals(path.point) && axis.equals(path.axis))
+path.pose(520, low)
+assert(lower.equals(path.point))
