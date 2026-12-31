@@ -26,10 +26,12 @@ test('focus separates high and low fastballs while keeping the plate aligned', a
         const view=createView(app)
         const game=new Session()
         game.start(0,{...defaults,picks:[0],zones:[4],balls:0,hand:1})
-        window.sample=(focus,ty,progress,left)=>{
+        const fastball=game.current.type
+        window.sample=(focus,ty,progress,left,tx=0,straight=false)=>{
           const pitch=game.current
+          pitch.type=straight ? {...fastball,run:0,drop:0} : fastball
           pitch.ty=ty
-          pitch.tx=0
+          pitch.tx=tx
           pitch.left=game.left=left
           view.draw(game,{x:0,y:0},game.release+pitch.duration*progress,focus?defaults.camera:0)
           app.render()
@@ -66,8 +68,7 @@ test('focus separates high and low fastballs while keeping the plate aligned', a
     await page.waitForFunction(() => !!window.sample)
     let originalGap
     for (const focus of [false, true]) {
-      const sample = (ty, progress, left = false) =>
-        page.evaluate((args) => window.sample(...args), [focus, ty, progress, left])
+      const sample = (...args) => page.evaluate((args) => window.sample(...args), [focus, ...args])
       const release = await sample(0, 0)
       if (focus) {
         expect(release.heightRatio).toBeCloseTo(0.35, 2)
@@ -92,13 +93,36 @@ test('focus separates high and low fastballs while keeping the plate aligned', a
         expect(plate.radius).toBeGreaterThan(low.radius)
         if (width === 1920) {
           expect(release.radius * 2).toBeCloseTo(13, 0)
-          expect(low.radius * 2).toBeCloseTo(20, 0)
+          expect(low.radius * 2).toBeCloseTo(18, 0)
           expect(plate.radius * 2).toBeCloseTo(53, 0)
         }
       }
       if (!focus) originalGap = low.y - high.y
       else expect(low.y - high.y).toBeGreaterThan(originalGap * 1.4)
-      if (focus) expect(low.y - high.y).toBeGreaterThan(width === 390 ? 35 : 45)
+      if (focus) {
+        expect(low.y - high.y).toBeGreaterThan(0.6 * low.u)
+        const leftLow = await sample(2.6 / 3, 0.5, true)
+        expect(leftLow.x).toBeCloseTo(-low.x)
+        const late = await sample(0, 0.75)
+        expect(late.radius).toBeGreaterThan(low.radius)
+        expect(plate.radius - late.radius).toBeGreaterThan(late.radius - release.radius)
+        // With spin removed, neither axis should detour through the zone centre.
+        for (const left of [false, true]) {
+          const hand = left ? opposite : release
+          const tx = left ? 0.8 : -0.8
+          const end = await sample(1, 1, left, tx, true)
+          expect(end.x).toBeCloseTo(tx * end.u)
+          let previous = Math.abs(hand.x)
+          for (const t of [0.25, 0.5, 0.75, 0.95]) {
+            const point = await sample(1, t, left, tx, true)
+            const fraction = (point.y - hand.y) / (end.y - hand.y)
+            expect(point.x).toBeCloseTo(hand.x + fraction * (end.x - hand.x))
+            const fastball = await sample(1, t, left, tx)
+            expect(fastball.x * Math.sign(tx)).toBeGreaterThan(previous)
+            previous = Math.abs(fastball.x)
+          }
+        }
+      }
     }
   }
 })

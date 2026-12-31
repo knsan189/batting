@@ -11,7 +11,7 @@ export const focusCamera = {
   side: 0,
   zoom: 1.08,
   eyeHeight: 1.24,
-  pitchPerspective: 11,
+  pitchPerspective: 21,
   ballPerspective: 5,
   plateSize: 1.15,
 }

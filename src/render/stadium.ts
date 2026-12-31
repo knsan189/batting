@@ -71,7 +71,12 @@ export function addGround(scene: T.Scene) {
   for (let i = 0; i < vertices.count; i++) {
     const height = moundHeight(vertices.getX(i), mound.z - vertices.getY(i))
     vertices.setZ(i, height)
-    tint.set(0xab7770).lerp(topColor, height / mound.top)
+    // Warm light from the left, with a darker apron at the foot of the slope.
+    const light = 1 - (0.32 * vertices.getX(i)) / mound.radius
+    tint
+      .set(0x925f61)
+      .lerp(topColor, Math.sqrt(height / mound.top))
+      .multiplyScalar(light)
     colors.setXYZ(i, tint.r, tint.g, tint.b)
   }
   hill.setAttribute('color', colors)

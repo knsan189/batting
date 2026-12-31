@@ -15,7 +15,7 @@ export function createView(app: Application) {
   g.setMask({ mask: hole, inverse: true })
   function drawPCI(a: number, b: number, size: number) {
     const line = Math.min(3.4, Math.max(2.3, u * 0.043))
-    const r = u * size
+    const r = u * size * (focus ? 0.88 : 1)
     // Open the top and bottom along the incoming pitch's path.
     for (const side of [-1, 1]) {
       const X = (d: number) => a + side * r * d
@@ -23,7 +23,7 @@ export function createView(app: Application) {
       const R = (d: number) => a + side * ring * d
       g.moveTo(R(0.52), b - 0.36 * ring)
         .bezierCurveTo(R(0.79), b - 0.21 * ring, R(0.79), b + 0.21 * ring, R(0.52), b + 0.36 * ring)
-        .stroke({ width: line * 0.55, color: 0xecffb5, alpha: 0.65, cap: 'round' })
+        .stroke({ width: line * 0.55, color: 0xecffb5, alpha: focus ? 0.36 : 0.65, cap: 'round' })
       const cy = b + side * r * 0.19
       const d = line * 1.1
       g.poly([a - d, cy, a, cy - d, a + d, cy, a, cy + d])
@@ -38,7 +38,7 @@ export function createView(app: Application) {
             width: line + (dark ? 2 : 0),
             cap: 'round',
             color: dark ? 0x102118 : 0xd3ff58,
-            alpha: dark ? 0.78 : 1,
+            alpha: (dark ? 0.78 : 1) * (focus ? 0.74 : 1),
           })
       }
     }
@@ -138,7 +138,7 @@ export function createView(app: Application) {
     }
     render(game.ball(now))
     if (game.flight) return
-    // The strike zone fades to its corners as the pitcher starts his motion and comes back with the call.
+    // Fade the grid during delivery, keeping a quiet continuous frame in focus view.
     const zone = game.stage(now) === 'analysis' ? 1 : 1 - MathUtils.smoothstep(elapsed, -720, -420)
     if (zone > 0) {
       g.rect(x - u, y - 1.3 * u, 2 * u, 2.6 * u)
@@ -150,7 +150,13 @@ export function createView(app: Application) {
       }
       g.stroke({ color: 0xffffff, alpha: 0.25 * zone, width: 1 })
     }
-    if (zone < 1) {
+    if (zone < 1 && focus) {
+      g.rect(x - u, y - 1.3 * u, 2 * u, 2.6 * u).stroke({
+        color: 0xffffff,
+        width: 1.4,
+        alpha: 0.45 * (1 - zone),
+      })
+    } else if (zone < 1) {
       const arm = 0.24 * u
       for (const dark of [true, false]) {
         for (const i of [-1, 1])

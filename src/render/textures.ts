@@ -192,6 +192,15 @@ export function toonRamp() {
   return texture
 }
 
+// Mute distant signage and spectators once when painting the stadium.
+function finishStands(canvas: HTMLCanvasElement) {
+  const ctx = canvas.getContext('2d')!
+  ctx.globalCompositeOperation = 'saturation'
+  ctx.fillStyle = 'rgba(128,128,128,0.3)'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  return finish(canvas)
+}
+
 export function crowdTexture() {
   const { canvas, rect } = painter(512, 512)
   const random = randomizer(153)
@@ -223,7 +232,7 @@ export function crowdTexture() {
       }
     }
   }
-  return finish(canvas)
+  return finishStands(canvas)
 }
 
 // The whole outfield fence, left to right, 20 pixels per metre.
@@ -248,7 +257,7 @@ export function fenceTexture(length: number) {
   for (const at of [0.04, 0.27, 0.5, 0.73, 0.96]) label(at, '120', '#ffe9a8', 0)
   for (const at of [0.155, 0.62]) label(at, 'NIGHT BAT', '#14204f', 250, '#c8f53c')
   for (const at of [0.385, 0.845]) label(at, 'PLAY BALL', '#fff4e4', 250, '#d2453f')
-  return finish(canvas)
+  return finishStands(canvas)
 }
 
 export function scoreboardTexture() {
@@ -270,7 +279,7 @@ export function scoreboardTexture() {
   for (const x of [40, 64, 88, 296, 320, 344]) rect(x - 7, 123, 14, 14, '#c8f53c')
   // Dark rows between the LED lines.
   for (let y = 8; y < 152; y += 3) rect(8, y, 368, 1, '#0a0d2466')
-  return finish(canvas)
+  return finishStands(canvas)
 }
 
 export function lampTexture() {

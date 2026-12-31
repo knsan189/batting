@@ -1,7 +1,10 @@
 import * as T from 'three'
 import { moundHeight } from '../mound'
 
-export type ShadowFactory = (radius: number, opacity: number) => T.Mesh
+export type ShadowFactory = (
+  radius: number,
+  opacity: number,
+) => T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>
 
 export function frame(map: T.Texture, x = 0.5, y = 0) {
   return { material: new T.SpriteMaterial({ map, alphaTest: 0.15 }), center: new T.Vector2(x, y) }
@@ -44,6 +47,7 @@ export function actor(scene: T.Scene, blob: ShadowFactory, scale: number, first:
   }
   function place(x: number, y: number, z: number) {
     const ground = moundHeight(x, z)
+    shadow.material.opacity = 0.38 + 0.18 * T.MathUtils.smoothstep(ground, 0, 0.12)
     sprite.position.set(x, ground + 0.024 + y, z)
     shadow.position.set(x, ground + 0.03, z + 0.05)
   }

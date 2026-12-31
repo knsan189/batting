@@ -15,7 +15,7 @@ scene.add(swingGroup)
 const renderer = new T.WebGLRenderer({ canvas: document.querySelector('#park')!, antialias: true })
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
 scene.background = new T.Color(0x241a44)
-scene.fog = new T.Fog(0x6a3a72, 70, 420)
+scene.fog = new T.Fog(0x796987, 65, 320)
 const { dirt } = addGround(scene)
 const sky = addSky(scene)
 const { fans, sparkle } = addOutfield(scene)
@@ -84,8 +84,8 @@ export function setCamera(mode: number, mirror: number, leftPitcher: boolean) {
   base.set(side * mirror, 0.95 + (centerY - horizon * height) / plateScale, back)
 }
 
-// Project the unbroken path from the hand to the middle of the plate with
-// the stadium lens, and the pitch's movement relative to it with the long lens.
+// Express the visible hand in the pitch lens once. Project the entire delivery
+// through that lens so a pitch without break traces a straight screen line.
 function positionPitch(p: T.Vector3) {
   const remaining = -p.z / 17
   if (!focused) {
@@ -93,12 +93,13 @@ function positionPitch(p: T.Vector3) {
     return
   }
   const lens = focusCamera.pitchPerspective
-  const gain = (lens * (back - p.z)) / (back * (lens - p.z))
-  const x = releaseX * remaining ** 2
-  const y = 0.95 + (1.8 - 0.95) * remaining
-  const handHeight = landingHeight + 1.8 * pitcherScale
-  ball.position.x = x * pitcherScale + (p.x - x) * gain
-  ball.position.y = 0.95 + (handHeight - 0.95) * remaining + (p.y - y) * gain
+  const handScale = (1 + 17 / lens) / (1 + 17 / back)
+  const handX = releaseX * pitcherScale * handScale
+  const handY = (landingHeight + 1.8 * pitcherScale - base.y) * handScale
+  // Ease back to the stadium perspective beyond the plate without a velocity jump.
+  const gain = p.z <= 0 ? (1 - p.z / back) / (1 - p.z / lens) : 1 / (1 + p.z * (1 / back - 1 / lens))
+  ball.position.x = (p.x - releaseX * remaining ** 2 + handX * remaining) * gain
+  ball.position.y = base.y + (p.y - base.y + (handY - (1.8 - base.y)) * remaining) * gain
 }
 // The long lens of the batting camera flattens the growth of an approaching ball. Size a pitch as if
 // it were seen from up close, and larger than life at the plate, so that it visibly comes nearer.
@@ -106,7 +107,9 @@ function positionPitch(p: T.Vector3) {
 function pitchScale(z: number) {
   const plateSize = focused ? focusCamera.plateSize : 1.4
   if (z >= 0) return plateSize
-  const seen = (ballPerspective / (ballPerspective - z)) * plateSize * ballRadius * plateScale
+  // Shorten the apparent viewing distance in flight, preserving both endpoint sizes.
+  const distance = focused ? ballPerspective - T.MathUtils.clamp(1 + z / 17, 0, 1) : ballPerspective
+  const seen = (distance / (distance - z)) * plateSize * ballRadius * plateScale
   // Preserve a readable release on small screens without inflating the ball on desktop.
   const smallest = focused ? 2.7 : 3.4
   const actual = (ballRadius * focal) / (camera.position.z - z)
@@ -116,7 +119,8 @@ function pitchScale(z: number) {
 function flightScale(p: T.Vector3) {
   return Math.hypot(1, (3.5 * camera.position.distanceTo(p)) / (ballRadius * focal))
 }
-export function render(p?: T.Vector3, follow = 0, azimuth = 0, play?: Play, time = 0) {
+export function render(p?: T.Vector3, followAmount?: number, azimuth = 0, play?: Play, time = 0) {
+  const follow = followAmount ?? 0
   setLens(plateScale * T.MathUtils.lerp(back, wide, follow))
   camera.projectionMatrix.elements[8] =
     ((-base.x * camera.projectionMatrix.elements[0]) / back) * (1 - follow)
@@ -140,7 +144,7 @@ export function render(p?: T.Vector3, follow = 0, azimuth = 0, play?: Play, time
       camera.lookAt(look)
     }
     ball.position.copy(p)
-    if (!follow && p.z < 0) positionPitch(p)
+    if (followAmount === undefined && (focused || p.z < 0)) positionPitch(p)
     ball.scale.setScalar(T.MathUtils.lerp(pitchScale(p.z), flightScale(p), follow))
     shadow.scale.setScalar(0.58 + 0.42 * follow)
     const ground = moundHeight(ball.position.x, p.z)
