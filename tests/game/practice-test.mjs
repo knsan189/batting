@@ -54,6 +54,15 @@ for (const [id, right] of [
     // The ball bows out first and then comes back in the direction of the break.
     assert.equal(Math.sign(-bend), left ? -right : right)
   }
+// Pitches drop about as much as real ones: gravity over the flight, less lift or more push from spin.
+for (const type of types) {
+  const pitch = { type, duration: 800, tx: 0, ty: 0, left: false }
+  const height = (offset) => coordinates(pitch, offset)[1]
+  const drop = 4 * (height(-400) - (height(-800) + height(0)) / 2)
+  const seconds = 17 / ((type.min + type.max) / 2 / 3.6)
+  const ratio = drop / (4.905 * seconds ** 2)
+  assert(ratio > 0.4 && ratio < 1.3, `${type.name} ${ratio}`)
+}
 assert.equal(isLeft({ ...defaults, hand: 1 }), false)
 assert.equal(isLeft({ ...defaults, hand: 2 }), true)
 const sample = Array.from({ length: 400 }, () => isLeft(defaults)).filter(Boolean).length

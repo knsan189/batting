@@ -91,7 +91,7 @@ for (let i = 0; i < 1000; i++) {
 const totals = {}
 for (const type of ['contact', 'normal', 'power']) {
   const total = (totals[type] = { hits: 0, homers: 0, speed: 0 })
-  for (let i = 0; i < 1500; i++) {
+  for (let i = 0; i < 4000; i++) {
     const random = (range) => (Math.random() * 2 - 1) * range
     const { flight } = swing(random(45), random(0.5), random(0.3), type)
     if (!flight) continue
@@ -177,7 +177,7 @@ for (const type of ['normal', 'contact', 'power']) {
 // The same batter does worse on every harder level, and has less room for error.
 const averages = levels.map((_, level) => {
   const game = new Session()
-  for (let i = 0; i < 1500; i++) {
+  for (let i = 0; i < 4000; i++) {
     game.start(0, { ...options, level, zones: [0, 1, 2, 3, 4, 5, 6, 7, 8] })
     const { tx, ty, duration } = game.current
     const noise = (size) => (Math.random() + Math.random() + Math.random() - 1.5) * size

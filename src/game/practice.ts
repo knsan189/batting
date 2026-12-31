@@ -1,14 +1,16 @@
 // Break coefficients are signed in the catcher's view for a right-handed pitcher.
 // Left-handers mirror them. Speeds are in km/h.
+// Drop is in metres and close to real pitches: gravity plus the lift or push of the spin. `late` moves
+// the break towards the plate; much of it makes the height of a pitch impossible to read.
 export const types = [
-  { name: '포심', min: 145, max: 158, run: -0.1, drop: 0.55, late: 0 },
-  { name: '투심', min: 138, max: 150, run: -0.45, drop: 0.85, late: 0.2 },
-  { name: '커터', min: 135, max: 147, run: 0.21, drop: 0.72, late: 0.5 },
-  { name: '슬라이더', min: 128, max: 142, run: 0.46, drop: 0.97, late: 0.5 },
-  { name: '커브', min: 110, max: 128, run: 0.27, drop: 1.54, late: 0.25 },
-  { name: '체인지업', min: 120, max: 135, run: -0.31, drop: 1.09, late: 0.4 },
-  { name: '스플리터', min: 130, max: 145, run: -0.09, drop: 1.32, late: 0.88 },
-  { name: '스위퍼', min: 125, max: 138, run: 0.79, drop: 1.03, late: 0.33 },
+  { name: '포심', min: 145, max: 158, run: -0.1, drop: 0.42, late: 0 },
+  { name: '투심', min: 138, max: 150, run: -0.48, drop: 0.68, late: 0.05 },
+  { name: '커터', min: 135, max: 147, run: 0.25, drop: 0.66, late: 0.1 },
+  { name: '슬라이더', min: 128, max: 142, run: 0.53, drop: 0.92, late: 0.15 },
+  { name: '커브', min: 110, max: 128, run: 0.29, drop: 1.5, late: 0.08 },
+  { name: '체인지업', min: 120, max: 135, run: -0.35, drop: 0.88, late: 0.1 },
+  { name: '스플리터', min: 130, max: 145, run: -0.12, drop: 0.92, late: 0.2 },
+  { name: '스위퍼', min: 125, max: 138, run: 0.88, drop: 0.95, late: 0.1 },
 ]
 export const profiles = [
   { name: '균형형', mix: [0, 1, 2, 3, 4, 5, 6, 7], scatter: 0.77 },

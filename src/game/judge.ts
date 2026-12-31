@@ -8,7 +8,7 @@ export type Grade = { tier: Tier; label: string }
 export const swings = {
   normal: { name: '일반', pci: 1, window: 1, power: 0.82, level: 0 },
   contact: { name: '컨택', pci: 1.25, window: 1.25, power: 0.68, level: 0.47 },
-  power: { name: '파워', pci: 0.74, window: 0.76, power: 0.88, level: 0 },
+  power: { name: '파워', pci: 0.74, window: 0.76, power: 0.9, level: 0 },
 }
 export type SwingType = keyof typeof swings
 
