@@ -45,8 +45,10 @@ export function createView(app: Application) {
     const { center, radius } = screen
     const bx = ((center.x + 1) * w) / 2,
       by = ((1 - center.y) * h) / 2
-    hole.circle(bx, by, radius + 3.2).fill(0xffffff)
-    rim.circle(bx, by, radius + 1.1).stroke({ width: 2.6, color: 0x091423, alpha: 0.95 })
+    // The outline grows with the ball, so that it does not hide the change in size.
+    const line = MathUtils.clamp(radius * 0.22, 1.3, 2.8)
+    hole.circle(bx, by, radius + line + 0.6).fill(0xffffff)
+    rim.circle(bx, by, radius + line * 0.4).stroke({ width: line, color: 0x091423, alpha: 0.95 })
   }
   let w = 0,
     h = 0,

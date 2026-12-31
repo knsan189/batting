@@ -92,6 +92,22 @@ export function setCamera(mode: number, mirror: number) {
   // Match the off-axis projection to the PCI center at the plate.
   base.set(side * mirror, 0.95 + (centerY - horizon * height) / plateScale, back)
 }
+// The long lens of the batting camera flattens the growth of an approaching ball. Size a pitch as if
+// it were seen from up close, and larger than life at the plate, so that it visibly comes nearer.
+// Only the drawing changes, not the collision radius.
+const near = 4
+const plateSize = 1.4
+function pitchScale(z: number) {
+  if (z >= 0) return plateSize
+  const seen = (near / (near - z)) * plateSize * ballRadius * plateScale
+  const smallest = 3.4
+  const actual = (ballRadius * focal) / (camera.position.z - z)
+  return Math.hypot(seen, smallest * Math.min(1, z / -17)) / actual
+}
+// A visual size floor keeps a distant batted ball readable.
+function flightScale(p: T.Vector3) {
+  return Math.hypot(1, (3.5 * camera.position.distanceTo(p)) / (ballRadius * focal))
+}
 export function render(p?: T.Vector3, follow = 0, azimuth = 0, play?: Play, time = 0) {
   setLens(plateScale * T.MathUtils.lerp(back, wide, follow))
   camera.projectionMatrix.elements[8] =
@@ -117,9 +133,7 @@ export function render(p?: T.Vector3, follow = 0, azimuth = 0, play?: Play, time
       camera.lookAt(look)
     }
     ball.position.copy(p)
-    // A visual size floor keeps the released ball readable without changing its collision radius.
-    const minPx = 6.6 - 3.1 * follow
-    ball.scale.setScalar(Math.hypot(1, (minPx * camera.position.distanceTo(p)) / (ballRadius * focal)))
+    ball.scale.setScalar(T.MathUtils.lerp(pitchScale(p.z), flightScale(p), follow))
     shadow.scale.setScalar(0.58 + 0.42 * follow)
     shadow.position.set(p.x, 0.034, p.z)
   }
