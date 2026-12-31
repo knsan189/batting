@@ -62,17 +62,17 @@ swingGroup.add(bat, ribbon)
 
 export function moveBat(ms: number, path: Swing, aim: Aim, halfWidth: number, elapsed: number) {
   const { pose, point, axis, impact } = path
-  // Slide the resting grip down and inward on narrow screens. The offset
-  // fades out before contact and returns with the follow-through.
-  const inset = T.MathUtils.clamp(1.27 - halfWidth * 0.88, 0, 0.61)
+  // Stand the resting bat upright and slightly inward on narrow screens, so it
+  // fits beside the zone. This fades out before contact and returns with the follow-through.
+  const narrow = 1 - T.MathUtils.smoothstep(halfWidth, 0.76, 1.27)
   function sample(t: number) {
     pose(t, aim)
     const ready =
       1 -
       T.MathUtils.smoothstep(t, 0, impact * 0.7) +
       T.MathUtils.smoothstep(t, impact + 204, impact + 379)
-    point.x += inset * ready
-    point.y -= inset * ready * 0.67
+    point.x += 0.13 * narrow * ready
+    axis.applyAxisAngle(forward, -0.27 * narrow * ready)
     // Sample the windup at the same instant as each segment of the trail.
     if (ready && Number.isFinite(elapsed)) {
       const phase = Number.isFinite(ms) ? elapsed - ms + t : elapsed

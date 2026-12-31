@@ -20,11 +20,12 @@ const smooth = (v: number) => {
   return f * f * (3 - 2 * f)
 }
 
-// Keep the barrel to the left of the sight line, even on narrow screens.
+// Right-handed stance seen from behind the plate: hands by the back shoulder,
+// barrel up and tipped back over it, clear of the strike zone.
 export function readyPose(x: number, y: number, point: T.Vector3, axis: T.Vector3) {
-  point.set(-0.48 + 0.082 * x, 0.67 - 0.165 * y, 0.2 - 0.04 * x)
-  const lean = Math.PI / 4 - 0.043 * x
-  axis.set(-Math.sin(lean), Math.cos(lean), 0.05 + y * 0.04).normalize()
+  point.set(-0.5 + 0.05 * x, 1.02 - 0.06 * y, 0.3 - 0.04 * x)
+  const lean = 0.47 - 0.043 * x
+  axis.set(-Math.sin(lean), Math.cos(lean), 0.25 + y * 0.04).normalize()
 }
 
 export function swingPath(x: number, y: number, yaw: number, impact: number, depth: number) {
