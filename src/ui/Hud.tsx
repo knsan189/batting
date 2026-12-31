@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { motion, MotionConfig } from 'motion/react'
 import { Lobby } from './Lobby'
 import { Pause, Crosshair, Volume2, VolumeX } from 'lucide-react'
-import { reach, swings } from '../game/judge'
+import { swings } from '../game/judge'
 import { average, useGameUI, type Score } from './store'
 
 function Scoreboard({ score: s }: { score: Score }) {
@@ -93,7 +93,6 @@ function Analysis({ score: s }: { score: Score }) {
   const pitch = s.current!,
     f = s.metrics,
     ms = s.timing
-  const place = (size: number) => `translate(${60 + s.aim.x * 26} ${60 + s.aim.y * 26}) scale(${size})`
   return (
     <div id="analysis" className={s.best ? 'perfect' : !f ? 'taken' : 'contact'}>
       <div>
@@ -105,40 +104,6 @@ function Analysis({ score: s }: { score: Score }) {
           {pitch.type.name} · {Math.round(pitch.kmh)} km/h
         </small>
       </div>
-      <svg viewBox="8 8 104 104" className="float-left" aria-label="연두색 PCI와 빨간 공의 통과 위치">
-        <path
-          d="M34 26H86V94H34Z M51.33 26V94 M68.67 26V94 M34 48.67H86 M34 71.33H86"
-          fill="#20334c"
-          stroke="#91a8bd"
-        />
-        <path
-          transform={place(s.pciSize * reach)}
-          d="M-13.5 -9.4 C-20.5 -5.5 -20.5 5.5 -13.5 9.4 M13.5 -9.4 C20.5 -5.5 20.5 5.5 13.5 9.4"
-          fill="none"
-          stroke="#ecffb5"
-          strokeOpacity="0.65"
-          strokeWidth="1.2"
-          strokeLinecap="round"
-        />
-        <path
-          id="aim"
-          transform={place(s.pciSize)}
-          d="M-6 -8 C-17 -6 -17 6 -6 8 M6 -8 C17 -6 17 6 6 8 M-14 0H-10 M14 0H10"
-          fill="none"
-          stroke="#d3ff58"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-        />
-        <circle
-          id="spot"
-          cx={60 + pitch.tx * 26}
-          cy={60 + pitch.ty * 26}
-          r="4.4"
-          fill="#ff543e"
-          stroke="white"
-          strokeWidth="1.5"
-        />
-      </svg>
       <article>
         <b id="where" data-grade={s.perfectPerfect ? 'perfect' : undefined}>
           {s.perfectPerfect ? '퍼펙트-퍼펙트' : ms === null ? '지켜봄' : (f?.location ?? '접촉 없음')}
@@ -157,16 +122,15 @@ function Analysis({ score: s }: { score: Score }) {
           <output id="carry">{f ? Math.round(f.carry) + ' m' : '—'}</output>
         </div>
       </article>
-      <div className="clear-both">
-        <small>
-          <b>○ PCI</b>{' '}
-          {s.grades && (
+      <div>
+        {s.grades && (
+          <small>
+            PCI{' '}
             <b id="pciGrade" data-grade={s.grades.pci.tier}>
               {s.grades.pci.label}
             </b>
-          )}
-          <i className="ml-2 text-[#ff795d]">● 공</i>
-        </small>
+          </small>
+        )}
         <output id="timing" data-grade={s.grades?.timing.tier}>
           {timing(s)}
         </output>

@@ -1,3 +1,4 @@
+import { expect } from '@playwright/test'
 import { gameUrl, screenshots } from '../paths.mjs'
 const capture = screenshots('analysis')
 import { test, controlClock } from '../browser.mjs'
@@ -35,7 +36,9 @@ test('analysis', async ({ page: p }) => {
       [offset, delay],
     )
     await p.waitForTimeout(220)
-    console.log(await p.innerText('#analysis'))
+    await expect(p.locator('#analysis')).toBeVisible()
+    await expect(p.locator('#analysis svg')).toHaveCount(0)
+    await expect(p.locator('#analysis output')).toHaveCount(4)
     if (offset === 85) {
       await p.setViewportSize({ width: 390, height: 844 })
       await p.waitForTimeout(100)

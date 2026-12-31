@@ -9,7 +9,7 @@ const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(50, 1, 0.02, 500)
 import { swingGroup } from './bat'
 import { ball, ballRadius } from './ball'
-import { cameras } from './cameras'
+import { cameras, focusCamera } from './cameras'
 scene.add(swingGroup)
 const renderer = new T.WebGLRenderer({ canvas: document.querySelector('#park')!, antialias: true })
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
@@ -39,6 +39,7 @@ export const { delivery, dimPitcher } = players
 // The camera that follows the ball uses the wide lens of a 3 m distance.
 const wide = 3
 let back = 6
+let ballPerspective = 4
 let horizon = 0.37
 let focal = 1
 let screen = { width: 1, height: 1, centerY: 0 }
@@ -56,22 +57,26 @@ export function fit(width: number, height: number, unit: number, centerY: number
   camera.aspect = width / height
 }
 // `mirror` is -1 for a left-handed batter, who stands on the other side.
-export function setCamera(mode: number, mirror: number) {
+export function setCamera(mode: number, mirror: number, leftPitcher: boolean) {
   const { landscape, portrait, side } = cameras[mode]
+  const focus = cameras[mode] === focusCamera
   const { width, height, centerY } = screen
   back = width > height ? landscape : portrait
-  horizon = width > height ? 0.31 : 0.37
+  horizon = focus ? focusCamera.horizon : width > height ? 0.31 : 0.37
+  ballPerspective = focus ? focusCamera.ballPerspective : 4
+  // In focus view, look past the throwing shoulder regardless of the batter's side.
+  const offset = focus && width <= height ? focusCamera.portraitSide : side
+  const direction = focus ? (leftPitcher ? -1 : 1) : mirror
   // Match the off-axis projection to the PCI center at the plate.
-  base.set(side * mirror, 0.95 + (centerY - horizon * height) / plateScale, back)
+  base.set(offset * direction, 0.95 + (centerY - horizon * height) / plateScale, back)
 }
 // The long lens of the batting camera flattens the growth of an approaching ball. Size a pitch as if
 // it were seen from up close, and larger than life at the plate, so that it visibly comes nearer.
 // Only the drawing changes, not the collision radius.
-const near = 4
 const plateSize = 1.4
 function pitchScale(z: number) {
   if (z >= 0) return plateSize
-  const seen = (near / (near - z)) * plateSize * ballRadius * plateScale
+  const seen = (ballPerspective / (ballPerspective - z)) * plateSize * ballRadius * plateScale
   const smallest = 3.4
   const actual = (ballRadius * focal) / (camera.position.z - z)
   return Math.hypot(seen, smallest * Math.min(1, z / -17)) / actual

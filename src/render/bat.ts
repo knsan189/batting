@@ -71,8 +71,8 @@ export function moveBat(
   swingGroup.scale.x = mirror
   const aim = { x: x * mirror, y }
   const { pose, point, axis, impact } = path
-  // Stand the resting bat upright and slightly inward on narrow screens, so it
-  // fits beside the zone. This fades out before contact and returns with the follow-through.
+  // Leave room beside the zone even when aiming across the plate. On phones,
+  // limit lateral hand travel and stand the barrel up to clear the screen edge.
   const narrow = 1 - T.MathUtils.smoothstep(halfWidth, 0.76, 1.27)
   function sample(t: number) {
     pose(t, aim)
@@ -80,8 +80,9 @@ export function moveBat(
       1 -
       T.MathUtils.smoothstep(t, 0, impact * 0.7) +
       T.MathUtils.smoothstep(t, impact + 204, impact + 379)
-    point.x += 0.13 * narrow * ready
-    axis.applyAxisAngle(forward, -0.27 * narrow * ready)
+    point.x += ready * (-0.08 + narrow * (0.12 - 0.032 * aim.x))
+    point.z -= ready * narrow * 0.16
+    axis.applyAxisAngle(forward, -ready * narrow * (0.36 - 0.023 * aim.x))
     // Sample the windup at the same instant as each segment of the trail.
     if (ready && Number.isFinite(elapsed)) {
       const phase = Number.isFinite(ms) ? elapsed - ms + t : elapsed
@@ -90,7 +91,7 @@ export function moveBat(
       point.y += ready * (0.055 * load + 0.012 * waggle)
       point.z += ready * 0.055 * load
       axis.applyAxisAngle(up, ready * 0.18 * load)
-      axis.applyAxisAngle(forward, -ready * (0.17 * load + 0.048 * waggle))
+      axis.applyAxisAngle(forward, -ready * (1 - 0.7 * narrow) * (0.17 * load + 0.048 * waggle))
     }
   }
   sample(ms)

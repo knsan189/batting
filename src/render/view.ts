@@ -5,6 +5,7 @@ import { moveBat } from './bat'
 import { spinBall } from './ball'
 import { playback } from '../game/flight'
 import { reach } from '../game/judge'
+import { cameras, focusCamera } from './cameras'
 import type { Session, Aim } from '../game/session'
 
 export function createView(app: Application) {
@@ -58,6 +59,7 @@ export function createView(app: Application) {
     x = 0,
     y = 0,
     u = 0
+  let focus = false
   function resize() {
     w = innerWidth
     h = innerHeight
@@ -65,6 +67,7 @@ export function createView(app: Application) {
     const tall = h > w && navigator.maxTouchPoints > 0
     y = h * (tall ? 0.554 : 0.61)
     u = tall ? Math.min(h * 0.12, w * 0.185) : Math.min(h * 0.15, w * 0.18)
+    if (focus) u *= focusCamera.zoom
     app.renderer.resize(w, h)
     fit(w, h, u, y)
   }
@@ -72,7 +75,12 @@ export function createView(app: Application) {
   addEventListener('resize', resize)
 
   function draw(game: Session, aim: Aim, now: number, mode: number) {
-    setCamera(mode, game.mirror)
+    const nextFocus = cameras[mode] === focusCamera
+    if (focus !== nextFocus) {
+      focus = nextFocus
+      resize()
+    }
+    setCamera(mode, game.mirror, game.left)
     const elapsed = game.playing ? now - game.release : -Infinity
     const { x: px, y: py } = aim
     delivery(elapsed, game.left)

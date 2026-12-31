@@ -43,10 +43,6 @@ button {
   box-shadow: 0 5px 16px #030e214d;
   font-variant-numeric: tabular-nums;
 }
-.touch #analysis svg {
-  width: 80px;
-  margin: -3px 5px -2px -7px;
-}
 .touch #analysis article {
   display: flex;
   flex-wrap: wrap;
@@ -103,9 +99,6 @@ button {
     font-size: 12px;
     line-height: 1.4;
   }
-  .touch #analysis svg {
-    width: min(12vw, 86px);
-  }
 
   .touch :is(aside, #swing) {
     bottom: calc(var(--bottom) + 4dvh);
@@ -135,14 +128,9 @@ button {
   .touch #analysis #scale {
     display: none;
   }
-  .touch #analysis svg {
-    width: 72px;
-  }
   .touch #analysis article div {
     line-height: 1.25;
   }
-}
-@media (max-width: 375px) {
 }
 @media (orientation: portrait) and (max-height: 695px) {
   .touch #analysis {
@@ -191,9 +179,6 @@ button {
   .touch #analysis #pitchInfo {
     font-size: 10px;
   }
-  .touch #analysis svg {
-    width: 65px;
-  }
 }
 @media (orientation: landscape) and (max-height: 360px) {
   .touch #analysis {
@@ -201,16 +186,6 @@ button {
   }
   .touch #analysis #meter {
     margin-bottom: 2px;
-  }
-}
-@media (orientation: portrait) and (max-height: 700px) {
-  .touch #analysis svg {
-    width: 68px;
-  }
-}
-@media (orientation: portrait) and (min-height: 701px) {
-  .touch #analysis svg {
-    width: 92px;
   }
 }
 #settings {
