@@ -1,6 +1,23 @@
+clone:
+  git:
+    image: woodpeckerci/plugin-git
+    volumes:
+      - /home/jin/Projects/batting:/repo
+      - /home/jin/.ssh:/root/.ssh:ro
+    commands:
+      - cd /repo
+      - git config --system --add safe.directory /repo
+      - git pull
+
 steps:
   - name: build
-    image: node:24-bookworm-slim
+    image: node:lts
+    volumes:
+      - /home/jin/Projects/batting:/repo
     commands:
+      - cd /repo
       - npm ci
       - npm run build
+    when:
+      event:
+        - push
