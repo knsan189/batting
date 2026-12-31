@@ -4,6 +4,7 @@ import { render, project, fit, delivery, dimPitcher, pitchScreen, setCamera } fr
 import { moveBat } from './bat'
 import { spinBall } from './ball'
 import { playback } from '../game/flight'
+import { reach } from '../game/judge'
 import type { Session, Aim } from '../game/session'
 
 export function createView(app: Application) {
@@ -17,8 +18,10 @@ export function createView(app: Application) {
     // Open the top and bottom along the incoming pitch's path.
     for (const side of [-1, 1]) {
       const X = (d: number) => a + side * r * d
-      g.moveTo(X(0.52), b - 0.36 * r)
-        .bezierCurveTo(X(0.79), b - 0.21 * r, X(0.79), b + 0.21 * r, X(0.52), b + 0.36 * r)
+      const ring = r * reach
+      const R = (d: number) => a + side * ring * d
+      g.moveTo(R(0.52), b - 0.36 * ring)
+        .bezierCurveTo(R(0.79), b - 0.21 * ring, R(0.79), b + 0.21 * ring, R(0.52), b + 0.36 * ring)
         .stroke({ width: line * 0.55, color: 0xecffb5, alpha: 0.65, cap: 'round' })
       const cy = b + side * r * 0.19
       const d = line * 1.1

@@ -6,6 +6,7 @@
   --lime: #d3ff58;
   --ink: #09162b;
   --pad: clamp(80px, min(28vw, 25dvh), 136px);
+  --hit: clamp(76px, min(21vw, 21dvh), 96px);
 }
 * {
   -webkit-tap-highlight-color: transparent;

@@ -388,7 +388,7 @@ aside,
 #swing {
   display: none;
 }
-.touch.playing :is(aside, #swing) {
+.touch.playing aside {
   position: absolute;
   display: flex;
   flex-direction: column;
@@ -434,43 +434,40 @@ aside,
   border-radius: 50%;
   transform: translate(var(--dx, 0), var(--dy, 0));
 }
-.touch.playing #swing {
-  right: calc(var(--right) + 3vw);
-  background: linear-gradient(#e5ff8f, #bbf831);
-  border: 3px solid #ebffbb;
-  color: var(--ink);
-  font-size: clamp(15px, 4vw, 20px);
-  font-weight: 900;
-  box-shadow:
-    0 4px #729421,
-    0 0 0 7px #0818389c;
-}
-.touch.playing #swing:active {
-  transform: scale(0.94);
-}
-/* Side by side above the main swing button. */
-.touch.playing .swing-alt {
+/* Three equal buttons: normal in the corner, contact to its left, power above it. */
+.touch.playing :is(#swing, .swing-alt) {
+  --right-edge: calc(var(--right) + 2vw);
+  --bottom-edge: calc(var(--bottom) + 3dvh);
   position: absolute;
-  display: grid;
-  place-items: center;
-  right: calc(var(--right) + 2vw);
-  bottom: calc(var(--bottom) + 4dvh + var(--pad) + 14px);
-  width: 52px;
-  height: 52px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  right: var(--right-edge);
+  bottom: var(--bottom-edge);
+  width: var(--hit);
+  height: var(--hit);
   border-radius: 50%;
   background: #112446ed;
-  border: 2px solid #dce9ffc2;
+  border: 3px solid #dce9ffc2;
   color: white;
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 17px;
+  font-weight: 900;
+}
+.touch.playing #swing {
+  background: linear-gradient(#e5ff8f, #bbf831);
+  border-color: #ebffbb;
+  color: var(--ink);
 }
 .touch.playing #contact {
-  right: calc(var(--right) + 2vw + 60px);
+  right: calc(var(--right-edge) + var(--hit) + 10px);
 }
 .touch.playing #power {
+  bottom: calc(var(--bottom-edge) + var(--hit) + 10px);
   border-color: #ffac79;
 }
-.touch.playing .swing-alt:active {
+.touch.playing :is(#swing, .swing-alt):active {
   transform: scale(0.94);
 }
 @media (max-width: 540px) {

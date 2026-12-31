@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { motion, MotionConfig } from 'motion/react'
 import { Lobby } from './Lobby'
 import { Pause, Crosshair, Volume2, VolumeX } from 'lucide-react'
-import { swings } from '../game/judge'
+import { reach, swings } from '../game/judge'
 import { average, useGameUI, type Score } from './store'
 
 function Scoreboard({ score: s }: { score: Score }) {
@@ -93,6 +93,7 @@ function Analysis({ score: s }: { score: Score }) {
   const pitch = s.current!,
     f = s.metrics,
     ms = s.timing
+  const place = (size: number) => `translate(${60 + s.aim.x * 26} ${60 + s.aim.y * 26}) scale(${size})`
   return (
     <div id="analysis" className={s.best ? 'perfect' : !f ? 'taken' : 'contact'}>
       <div>
@@ -111,10 +112,17 @@ function Analysis({ score: s }: { score: Score }) {
           stroke="#91a8bd"
         />
         <path
+          transform={place(s.pciSize * reach)}
+          d="M-13.5 -9.4 C-20.5 -5.5 -20.5 5.5 -13.5 9.4 M13.5 -9.4 C20.5 -5.5 20.5 5.5 13.5 9.4"
+          fill="none"
+          stroke="#ecffb5"
+          strokeOpacity="0.65"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+        />
+        <path
           id="aim"
-          transform={
-            'translate(' + (60 + s.aim.x * 26) + ' ' + (60 + s.aim.y * 26) + ') scale(' + s.pciSize + ')'
-          }
+          transform={place(s.pciSize)}
           d="M-6 -8 C-17 -6 -17 6 -6 8 M6 -8 C17 -6 17 6 6 8 M-14 0H-10 M14 0H10"
           fill="none"
           stroke="#d3ff58"
@@ -187,7 +195,7 @@ function Hud({ start, pause }: Actions) {
         {playing ? <Scoreboard score={score} /> : <Lobby touch={touch} start={start} />}
         {(score.stage === 'analysis' || score.stage === 'flight') && <Analysis score={score} />}
         {playing && <Message score={score} />}
-        <footer>클릭·Space 스윙　/　Q 컨택　/　E·우클릭 파워</footer>
+        <footer>클릭·Space 노말　/　Q 컨택　/　E·우클릭 파워</footer>
         <aside>
           <Crosshair size={24} />
           <span>PCI</span>
@@ -217,7 +225,7 @@ function Hud({ start, pause }: Actions) {
               strokeLinecap="round"
             />
           </svg>
-          스윙
+          노말
         </button>
       </div>
     </MotionConfig>

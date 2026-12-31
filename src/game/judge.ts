@@ -6,7 +6,7 @@ export type Grade = { tier: Tier; label: string }
 // PCI size and timing window relative to a normal swing, share of the simulated exit speed that is
 // kept, and how much of the launch angle is levelled out towards a line drive.
 export const swings = {
-  normal: { name: '일반', pci: 1, window: 1, power: 0.82, level: 0 },
+  normal: { name: '노말', pci: 1, window: 1, power: 0.82, level: 0 },
   contact: { name: '컨택', pci: 1.25, window: 1.25, power: 0.68, level: 0.47 },
   power: { name: '파워', pci: 0.74, window: 0.76, power: 0.9, level: 0 },
 }
@@ -41,9 +41,11 @@ export function idealShift(tx: number) {
   return 12 * Math.max(-1, Math.min(1, tx))
 }
 
-// Half-extents of the drawn PCI in zone units.
+// Half-extents of the core of the PCI in zone units. Its outer ring lies `reach` times further out
+// and only makes weak contact, so it can be widened without changing the better grades.
 const pci = { x: 0.72, y: 0.36 }
-// 0 at the center of the PCI and 1 on its edge.
+export const reach = 1.35
+// 0 at the center of the PCI, 1 on the edge of the core and `reach` on the outer ring.
 function pciDistance(aim: Aim, ball: Aim, size: number) {
   return (((aim.x - ball.x) / pci.x) ** 4 + ((aim.y - ball.y) / pci.y) ** 4) ** 0.25 / size
 }
@@ -51,7 +53,7 @@ export function gradePci(aim: Aim, ball: Aim, size = 1): Grade {
   const distance = pciDistance(aim, ball, size)
   if (distance <= 0.3) return { tier: 'perfect', label: '완벽' }
   if (distance <= 0.65) return { tier: 'good', label: '좋음' }
-  if (distance <= 1) return { tier: 'weak', label: '약함' }
+  if (distance <= reach) return { tier: 'weak', label: '약함' }
   return { tier: 'miss', label: '벗어남' }
 }
 
@@ -59,10 +61,11 @@ export function gradePci(aim: Aim, ball: Aim, size = 1): Grade {
 // its center is forgiving and its edge still makes weak contact. Help fades out just beyond it.
 export function assist(aim: Aim, ball: Aim, size = 1): Aim {
   const distance = pciDistance(aim, ball, size)
-  const help = Math.min(1, Math.max(0, (1.35 - distance) / 0.35))
-  // The remaining error at the edge is the same for every PCI size.
-  const side = Math.max(0, 1 - 0.6 / size)
-  const lift = 1 - (0.36 - 0.24 * Math.max(0, 1 - distance)) / size
+  const help = Math.min(1, Math.max(0, (reach + 0.35 - distance) / 0.35))
+  // The remaining error at the edge is the same for every PCI size and stays there up to the ring.
+  // Sideways it stops growing a little earlier, before the ball gets past the tip of the bat.
+  const side = Math.max(0, 1 - 0.6 / (size * Math.max(1, distance / 0.83)))
+  const lift = 1 - (0.36 - 0.24 * Math.max(0, 1 - distance)) / (size * Math.max(1, distance))
   return {
     x: ball.x + (aim.x - ball.x) * (1 - side * help),
     y: ball.y + (aim.y - ball.y) * (1 - lift * help),

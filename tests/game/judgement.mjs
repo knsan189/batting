@@ -68,9 +68,14 @@ for (let i = 0; i < 1000; i++) {
     [0, -0.33],
     [0.6, 0],
     [-0.6, 0],
+    // The outer ring.
+    [0, 0.46],
+    [0, -0.46],
+    [0.92, 0],
+    [-0.92, 0],
   ])
     assert(swing(0, dx, dy).flight, `missed at ${dx}, ${dy}`)
-  for (const dy of [0.55, -0.55]) assert(!swing(0, 0, dy).flight)
+  for (const dy of [0.62, -0.62]) assert(!swing(0, 0, dy).flight)
   // Timing and placement are graded separately. Both perfect always puts the ball in play.
   const perfect = swing(0, 0, 0)
   assert(perfect.perfectPerfect && perfect.timing === 0)

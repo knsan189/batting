@@ -38,8 +38,10 @@ async function play(options, swing, expected, name) {
     // Every button has to be large enough, on screen and clear of the others.
     const { width, height } = options.viewport
     const boxes = []
-    for (const id of ['#swing', '#contact', '#power', '#pause'])
+    for (const id of ['#swing', '#contact', '#power', '#pause', 'aside'])
       boxes.push(await p.locator(id).boundingBox())
+    for (const box of boxes.slice(1, 3))
+      assert(Math.abs(box.width - boxes[0].width) < 0.5 && Math.abs(box.height - boxes[0].height) < 0.5)
     for (const [i, a] of boxes.entries()) {
       assert(a.width >= 44 && a.x >= 0 && a.x + a.width <= width && a.y + a.height <= height)
       for (const c of boxes.slice(i + 1))
