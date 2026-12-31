@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { defaults, profiles, types, type Options } from '../game/practice'
+import { defaults, hands, profiles, sides, types, type Options } from '../game/practice'
 import type { Session } from '../game/session'
 
 const key = 'nightbat.practice.v1'
@@ -28,7 +28,12 @@ function readOptions(): Options {
       saved.balls >= 0 &&
       saved.balls <= 100
     )
-      return saved
+      return {
+        ...defaults,
+        ...saved,
+        hand: hands[saved.hand] ? saved.hand : defaults.hand,
+        bats: sides[saved.bats] ? saved.bats : defaults.bats,
+      }
   } catch {
     /* Private browsing can disable local storage. */
   }

@@ -56,8 +56,10 @@ function Message({ score: s }: { score: Score }) {
   let title = '',
     detail = ''
   const f = s.metrics
-  if (s.stage === 'windup') title = '투구 준비'
-  else if (s.stage === 'analysis' || s.stage === 'flight') {
+  if (s.stage === 'windup') {
+    title = '투구 준비'
+    detail = s.current!.left ? '좌완 투수' : '우완 투수'
+  } else if (s.stage === 'analysis' || s.stage === 'flight') {
     if (f) {
       title =
         (s.perfectPerfect ? '퍼펙트-퍼펙트! · ' : s.best ? '정타! · ' : '') +

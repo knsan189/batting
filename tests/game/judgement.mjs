@@ -112,4 +112,39 @@ assert(idealShift(-1) < 0 && idealShift(1) > 0)
 assert.equal(gradeTiming(28, 800).tier, 'good')
 assert.equal(gradeTiming(28, 420).tier, 'weak')
 assert.equal(gradeTiming(-90, 800).label, '매우 빠름')
+// A left-handed batter against the mirrored pitch gets the mirrored result.
+let fair = 0
+for (let i = 0; i < 400; i++) {
+  const [ms, dx, dy] = [80, 0.8, 0.5].map((size) => (Math.random() + Math.random() - 1) * size)
+  const right = new Session()
+  right.start(0, { ...options, hand: 1 + (i % 2), bats: 0 })
+  const { tx, ty, duration, left } = right.current
+  const other = new Session()
+  other.start(0, { ...options, bats: 1 })
+  other.current = { ...right.current, tx: -tx, left: !left }
+  const at = right.release + duration - 90 + ms
+  right.hit(at, { x: tx + dx, y: ty + dy })
+  other.hit(at, { x: -tx - dx, y: ty + dy })
+  assert.equal(other.timing, right.timing)
+  assert.deepEqual(other.grades, right.grades)
+  assert.equal(!!other.flight, !!right.flight)
+  if (!right.flight) continue
+  const [a, b] = [right.flight, other.flight]
+  assert(Math.abs(a.azimuth + b.azimuth) < 1e-6 && Math.abs(a.speed - b.speed) < 1e-6)
+  assert.equal(b.kind, a.kind)
+  assert.equal(b.location, a.location)
+  if (!a.kind.startsWith('파울')) fair++
+}
+assert(fair > 100)
+// Early swings pull the ball: to left for right-handers and to right for left-handers.
+for (const [bats, sign] of [
+  [0, -1],
+  [1, 1],
+]) {
+  const game = new Session()
+  game.start(0, { ...options, picks: [0], zones: [4], bats })
+  const { tx, ty, duration } = game.current
+  game.hit(game.release + duration - 90 - 28, { x: tx, y: ty })
+  assert.equal(Math.sign(game.flight.azimuth), sign)
+}
 console.log('Home runs, PCI contact and squared-up calls passed')

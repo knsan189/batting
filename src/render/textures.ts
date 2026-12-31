@@ -90,6 +90,40 @@ export function batTexture(length: number) {
     }
   return finish(canvas)
 }
+// Left-handed copy of the pitcher sheet: 3 x 2 cells of 512 px. The cap letter is pasted back
+// unmirrored, using its left, top, right and bottom edges in each cell.
+const capLetters = [
+  [256, 88, 287, 121],
+  [247, 72, 278, 104],
+  [245, 110, 277, 144],
+  [305, 78, 339, 114],
+  [310, 113, 344, 152],
+  [248, 107, 279, 142],
+]
+export function mirrorPitcher(sheet: CanvasImageSource) {
+  const cell = 512
+  const pad = 6
+  const canvas = document.createElement('canvas')
+  canvas.width = cell * 3
+  canvas.height = cell * 2
+  const c = canvas.getContext('2d')!
+  for (const [i, [left, top, right, bottom]] of capLetters.entries()) {
+    const x = (i % 3) * cell
+    const y = Math.floor(i / 3) * cell
+    c.save()
+    c.translate(x + cell, y)
+    c.scale(-1, 1)
+    c.drawImage(sheet, x, y, cell, cell, 0, 0, cell, cell)
+    c.restore()
+    const w = right - left + 1 + 2 * pad
+    const h = bottom - top + 1 + 2 * pad
+    const to = x + cell - (right + 1 + pad)
+    c.drawImage(sheet, x + left - pad, y + top - pad, w, h, to, y + top - pad, w, h)
+  }
+  const texture = new T.CanvasTexture(canvas)
+  texture.colorSpace = T.SRGBColorSpace
+  return texture
+}
 // Hard steps from shadow to light.
 export function toonRamp() {
   const texture = new T.DataTexture(new Uint8Array([120, 185, 235, 255]), 4, 1, T.RedFormat)

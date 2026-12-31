@@ -51,6 +51,22 @@ assert(game.flight && game.flight.speed > 0)
 assert.equal(game.stage(plate + 100), 'flight')
 assert.equal(game.stage(plate + 12000), 'analysis')
 game.stop()
+// The pitcher does not change hands during a plate appearance.
+const mixed = { ...options, hand: 0, balls: 0 }
+const starts = new Session()
+const seen = new Set()
+for (let i = 0; i < 40; i++) {
+  starts.start(0, mixed)
+  const { left } = starts
+  for (let strike = 0; strike < 3; strike++) {
+    if (strike) starts.start(0, mixed)
+    assert.equal(starts.current.left, left)
+    starts.tick(starts.release + starts.current.duration + 130, center, mixed)
+  }
+  assert.equal(starts.result, '삼진')
+  seen.add(left)
+}
+assert.equal(seen.size, 2)
 assert.equal(game.stage(plate + 200), 'idle')
 assert.equal(game.ball(plate), undefined)
 console.log('Session: swing, marker, strikeout, walk, flight and pause passed')

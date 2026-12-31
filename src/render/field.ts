@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { addFoulWalls } from './foulWalls'
 import { addGround, addOutfield, addSky } from './stadium'
+import { mirrorPitcher } from './textures'
 import { addFielders } from './fielders'
 import type { Play } from '../game/fielding'
 import { constrainCamera } from '../game/boundary'
@@ -46,7 +47,11 @@ function blob(radius: number, opacity: number) {
 }
 const shadow = blob(0.105, 0.5)
 const base = new V()
-const atlas = new T.TextureLoader().load(pitcherUrl)
+let leftAtlas: T.Texture | undefined
+const atlas = new T.TextureLoader().load(pitcherUrl, ({ image }) => {
+  leftAtlas = mirrorPitcher(image)
+  leftAtlas.repeat.copy(atlas.repeat)
+})
 atlas.colorSpace = T.SRGBColorSpace
 atlas.repeat.set(1 / 3, 1 / 2)
 const pitcher = new T.Sprite(new T.SpriteMaterial({ map: atlas, alphaTest: 0.15 }))
@@ -57,8 +62,10 @@ const pitcherShadow = blob(1, 0.38)
 pitcherShadow.scale.set(1.15, 0.5, 1)
 pitcherShadow.position.set(0, 0.03, -17.15)
 const moveFielders = addFielders(scene, pitcherUrl, 3.2, blob)
-export function delivery(frame: number) {
-  atlas.offset.set((frame % 3) / 3, frame < 3 ? 0.5 : 0)
+export function delivery(frame: number, left: boolean) {
+  const sheet = (left && leftAtlas) || atlas
+  pitcher.material.map = sheet
+  sheet.offset.set((frame % 3) / 3, frame < 3 ? 0.5 : 0)
   pitcher.center.set(0.5, 1 - [187, 187, 187, 186, 185, 185][frame] / 200)
 }
 let focal = 1

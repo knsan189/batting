@@ -1,4 +1,5 @@
-// Break coefficients are signed in the catcher's view. Speeds are in km/h.
+// Break coefficients are signed in the catcher's view for a right-handed pitcher.
+// Left-handers mirror them. Speeds are in km/h.
 export const types = [
   { name: '포심', min: 145, max: 158, run: -0.1, drop: 0.55, late: 0 },
   { name: '투심', min: 138, max: 150, run: -0.45, drop: 0.85, late: 0.2 },
@@ -14,16 +15,24 @@ export const profiles = [
   { name: '강속구형', mix: [0, 1, 2, 6], scatter: 0.93 },
   { name: '변화구형', mix: [0, 3, 4, 5, 7], scatter: 0.6 },
 ]
+export const hands = ['타석마다', '오른손', '왼손']
+export const sides = ['우타석', '좌타석']
 export const defaults = {
   profile: 0,
+  hand: 0,
+  bats: 0,
   level: 1,
   balls: 30,
   picks: types.map((_, i) => i),
   zones: Array.from({ length: 9 }, (_, i) => i),
 }
 export type Options = typeof defaults
+// Picks the pitcher for a plate appearance.
+export function isLeft(o: Options) {
+  return o.hand === 2 || (o.hand === 0 && Math.random() < 0.5)
+}
 export type Count = { balls: number; strikes: number }
-export function choose(o: Options, c: Count) {
+export function choose(o: Options, c: Count, left = false) {
   const ahead = c.strikes === 2 && c.balls < 3
   const behind = c.balls > c.strikes
   const weights: number[] = o.picks.map((i) =>
@@ -47,17 +56,19 @@ export function choose(o: Options, c: Count) {
   if (chase) {
     // Extend a chosen lane beyond the closest edge. Center-only drills mix all edges.
     const horizontal = (x !== 0 && y === 0) || (Math.abs(x) === Math.abs(y) && Math.random() < 0.5)
-    if (horizontal) tx = (x || Math.sign(type.run)) * (1.06 + Math.random() * 0.26)
+    if (horizontal) tx = (x || Math.sign(type.run) * (left ? -1 : 1)) * (1.06 + Math.random() * 0.26)
     else ty = (y || (Math.random() < 0.75 ? 1 : -1)) * (1.36 + Math.random() * 0.31)
   }
-  return { type, kmh, duration, tx, ty }
+  return { type, kmh, duration, tx, ty, left }
 }
 export type Pitch = ReturnType<typeof choose>
 export function coordinates(p: Pitch, offset: number) {
   const t = 1 + offset / p.duration
   const curve = t * (1 - t) * (1 + p.type.late * t)
+  // The release point and the horizontal break both follow the throwing arm.
+  const side = p.left ? -1 : 1
   return [
-    0.28 * p.tx * t - p.type.run * curve - 0.62 * (1 - t) ** 2,
+    0.28 * p.tx * t - side * (p.type.run * curve + 0.62 * (1 - t) ** 2),
     1.8 + (0.95 - 0.28 * p.ty - 1.8) * t + p.type.drop * curve,
     17 * (t - 1),
   ] as const

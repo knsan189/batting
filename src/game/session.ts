@@ -1,5 +1,5 @@
 import { Vector3 } from 'three'
-import { advance, choose, coordinates, type Options, type Pitch } from './practice'
+import { advance, choose, coordinates, isLeft, type Options, type Pitch } from './practice'
 import { collide, swingPath } from './bat'
 import {
   assist,
@@ -28,6 +28,10 @@ export class Session {
   perfect = 0
   history: string[] = []
   atBat = 1
+  left = false
+  // -1 for a left-handed batter. The swing is always computed for a right-handed one, with the
+  // pitch, the aim and the resulting contact mirrored.
+  mirror = 1
   private count = { balls: 0, strikes: 0 }
   displayCount = this.count
   private pitches = 0
@@ -75,7 +79,10 @@ export class Session {
   }
 
   start(now: number, options: Options) {
-    this.current = choose(options, this.count)
+    // The pitcher stays for the whole plate appearance unless the setting names the other hand.
+    if (!this.pitches || options.hand) this.left = isLeft(options)
+    this.mirror = options.bats === 1 ? -1 : 1
+    this.current = choose(options, this.count, this.left)
     this.release = now + 1050
     this.atBat = this.history.length + 1
     this.displayCount = this.count
@@ -100,6 +107,11 @@ export class Session {
   private point(offset: number) {
     return new Vector3(...coordinates(this.current!, offset))
   }
+  private mirrored(offset: number) {
+    const point = this.point(offset)
+    point.x *= this.mirror
+    return point
+  }
   ball(now: number) {
     if (!this.current || now < this.release || now > this.plate + pitchEnd) return
     return this.point(now - this.plate)
@@ -123,7 +135,7 @@ export class Session {
     const { pci, window, power } = swings[type]
     const pressed = now - this.plate
     const { tx, ty, duration } = this.current
-    const shift = idealShift(tx)
+    const shift = idealShift(tx * this.mirror)
     const ms = Math.round(pressed + 90 - shift)
     const correction = timingCorrection(ms, window)
     const offset = pressed + correction
@@ -136,20 +148,21 @@ export class Session {
     this.grades = { timing: gradeTiming(ms, duration, window), pci: gradePci(aim, target, pci) }
     const { x, y } = assist(aim, target, pci)
     // Meet the ball where it is at the ideal moment. The aim refers to the plate.
-    const drift = this.point(shift).sub(this.point(0)).divideScalar(0.28)
+    const drift = this.mirrored(shift).sub(this.mirrored(0)).divideScalar(0.28)
     this.swing = swingPath(
-      x + drift.x,
+      x * this.mirror + drift.x,
       y - drift.y,
       clamp(error / 96) * 1.12,
       90 - 54 * clamp(error / 85),
       (17 * shift) / duration,
     )
-    const contact = collide(this.swing, offset, (t) => this.point(t))
+    const contact = collide(this.swing, offset, (t) => this.mirrored(t))
     if (!contact) {
       this.record('헛스윙')
       return
     }
     contact.velocity.multiplyScalar(power)
+    contact.velocity.x *= this.mirror
     this.flight = simulateFlight(this.point(contact.ms), contact)
     const { kind, speed, angle } = this.flight
     this.best =

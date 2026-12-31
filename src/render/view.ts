@@ -80,9 +80,17 @@ export function createView(app: Application) {
               : elapsed < 420
                 ? 4
                 : 5,
+      game.left,
     )
 
-    moveBat(game.playing ? now - game.swingAt : Infinity, game.swing, aim, (x * 0.28) / u, elapsed)
+    moveBat(
+      game.playing ? now - game.swingAt : Infinity,
+      game.swing,
+      aim,
+      (x * 0.28) / u,
+      elapsed,
+      game.mirror,
+    )
     g.clear()
     rim.clear()
     hole.clear().rect(-10, -10, 1, 1).fill(0xffffff)

@@ -59,7 +59,17 @@ ribbon.frustumCulled = false
 export const swingGroup = new T.Group()
 swingGroup.add(bat, ribbon)
 
-export function moveBat(ms: number, path: Swing, aim: Aim, halfWidth: number, elapsed: number) {
+export function moveBat(
+  ms: number,
+  path: Swing,
+  { x, y }: Aim,
+  halfWidth: number,
+  elapsed: number,
+  mirror: number,
+) {
+  // Everything below works on a right-handed swing. The group flips it for left-handers.
+  swingGroup.scale.x = mirror
+  const aim = { x: x * mirror, y }
   const { pose, point, axis, impact } = path
   // Stand the resting bat upright and slightly inward on narrow screens, so it
   // fits beside the zone. This fades out before contact and returns with the follow-through.
