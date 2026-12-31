@@ -57,6 +57,7 @@ test('focus separates high and low fastballs while keeping the plate aligned', a
   for (const [width, height] of [
     [390, 844],
     [900, 600],
+    [1920, 1080],
   ]) {
     await page.setViewportSize({ width, height })
     await page.goto('about:blank')
@@ -69,8 +70,8 @@ test('focus separates high and low fastballs while keeping the plate aligned', a
         page.evaluate((args) => window.sample(...args), [focus, ty, progress, left])
       const release = await sample(0, 0)
       if (focus) {
-        expect(release.heightRatio).toBeCloseTo(0.44, 2)
-        expect(release.footRatio).toBeCloseTo(0.29, 2)
+        expect(release.heightRatio).toBeCloseTo(0.35, 2)
+        expect(release.footRatio).toBeCloseTo(0.35, 2)
         await page.screenshot({ path: capture(width + '-release.png') })
       }
       const opposite = await sample(0, 0, true)
@@ -85,6 +86,16 @@ test('focus separates high and low fastballs while keeping the plate aligned', a
       await page.screenshot({
         path: capture(width + '-' + (focus ? 'focus' : 'original') + '-high.png'),
       })
+      if (focus) {
+        expect(release.radius * 2).toBeGreaterThan(7)
+        expect(low.radius).toBeGreaterThan(release.radius)
+        expect(plate.radius).toBeGreaterThan(low.radius)
+        if (width === 1920) {
+          expect(release.radius * 2).toBeCloseTo(13, 0)
+          expect(low.radius * 2).toBeCloseTo(20, 0)
+          expect(plate.radius * 2).toBeCloseTo(53, 0)
+        }
+      }
       if (!focus) originalGap = low.y - high.y
       else expect(low.y - high.y).toBeGreaterThan(originalGap * 1.4)
       if (focus) expect(low.y - high.y).toBeGreaterThan(width === 390 ? 35 : 45)

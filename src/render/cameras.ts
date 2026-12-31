@@ -7,12 +7,13 @@ export const focusCamera = {
   hint: '높은 공과 낮은 공을 일찍 구분해요',
   landscape: 3.55,
   portrait: 3.55,
-  pitcherScale: 0.72,
+  pitcherScale: 0.56,
   side: 0,
   zoom: 1.08,
-  eyeHeight: 1.29,
+  eyeHeight: 1.24,
   pitchPerspective: 11,
-  ballPerspective: 8,
+  ballPerspective: 5,
+  plateSize: 1.15,
 }
 export const cameras = [
   { name: '기본', hint: '균형 잡힌 정면 시점', landscape: 6, portrait: 4, side: 0 },

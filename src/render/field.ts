@@ -103,11 +103,12 @@ function positionPitch(p: T.Vector3) {
 // The long lens of the batting camera flattens the growth of an approaching ball. Size a pitch as if
 // it were seen from up close, and larger than life at the plate, so that it visibly comes nearer.
 // Only the drawing changes, not the collision radius.
-const plateSize = 1.4
 function pitchScale(z: number) {
+  const plateSize = focused ? focusCamera.plateSize : 1.4
   if (z >= 0) return plateSize
   const seen = (ballPerspective / (ballPerspective - z)) * plateSize * ballRadius * plateScale
-  const smallest = 3.4
+  // Preserve a readable release on small screens without inflating the ball on desktop.
+  const smallest = focused ? 2.7 : 3.4
   const actual = (ballRadius * focal) / (camera.position.z - z)
   return Math.hypot(seen, smallest * Math.min(1, z / -17)) / actual
 }

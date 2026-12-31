@@ -111,7 +111,9 @@ export function addSky(scene: T.Scene) {
 }
 
 // A strip that follows the fence. Texture coordinates run left to right as seen from the plate.
-function arc(r0: number, y0: number, r1: number, y1: number, u: number, v: number, span = 45.6) {
+const eyeAngle = 7.6
+function arc(r0: number, y0: number, r1: number, y1: number, u: number, v: number, center = false) {
+  const span = 45.6
   const count = 72
   const positions: number[] = [],
     uvs: number[] = [],
@@ -125,7 +127,10 @@ function arc(r0: number, y0: number, r1: number, y1: number, u: number, v: numbe
       positions.push(Math.sin(angle) * r, y, -Math.cos(angle) * r)
       uvs.push((i / count) * u, side * v)
     }
-    if (i < count) indices.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 2, 2 * i + 1, 2 * i + 3)
+    // Share edges between the batter's eye and stands without overlapping faces.
+    const inEye = Math.abs((((i + 0.5) / count) * 2 - 1) * span) < eyeAngle
+    if (i < count && inEye === center)
+      indices.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 2, 2 * i + 1, 2 * i + 3)
   }
   const geometry = new T.BufferGeometry()
   geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
@@ -151,6 +156,17 @@ export function addOutfield(scene: T.Scene) {
   add(arc(to, top, to, top + 1.5, 1, 1), plain(0x2a2050))
   add(arc(to - 0.05, top + 1.25, to - 0.05, top + 1.5, 1, 1), plain(0xffb86a))
   add(arc(to + 0.05, 0, to + 0.05, top + 1.5, 1, 1), plain(0x1d1640))
+
+  // Cover the central ads and seats without placing a new obstacle in a home run's path.
+  const eye = plain(0x103d34)
+  const trim = plain(0x082c29)
+  const screen = (r0: number, y0: number, r1: number, y1: number, material: T.Material) =>
+    add(arc(r0, y0, r1, y1, 1, 1, true), material)
+  screen(fenceRadius, 0, fenceRadius, wallHeight, eye)
+  screen(fenceRadius, wallHeight, from, wallHeight, trim)
+  screen(from, wallHeight, to, top, eye)
+  screen(to, 0, to, top + 2.8, eye)
+  screen(to, top + 2.8, to, top + 3.2, trim)
 
   for (const sign of [-1, 1]) {
     const foul = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 20), plain(0xffd153))
@@ -198,6 +214,7 @@ export function addOutfield(scene: T.Scene) {
     for (let i = 0; i < 5; i++) {
       const angle = (random() * 2 - 1) * 0.76
       const r = from + 1 + random() * (to - from - 2)
+      if (Math.abs(angle) < T.MathUtils.degToRad(eyeAngle)) continue
       points.push(Math.sin(angle) * r, wallHeight + (r - from) * slope + 0.7, -Math.cos(angle) * r)
     }
     const geometry = new T.BufferGeometry()
