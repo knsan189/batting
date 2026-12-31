@@ -19,7 +19,9 @@ export function createView(app: Application) {
         .stroke({ width: line * 0.55, color: 0xecffb5, alpha: 0.65, cap: 'round' })
       const cy = b + side * u * 0.19
       const d = line * 1.1
-      g.poly([a-d,cy,a,cy-d,a+d,cy,a,cy+d]).fill(0xd3ff58).stroke({width:1,color:0x102118})
+      g.poly([a - d, cy, a, cy - d, a + d, cy, a, cy + d])
+        .fill(0xd3ff58)
+        .stroke({ width: 1, color: 0x102118 })
       for (const dark of [true, false]) {
         g.moveTo(X(0.23), b - 0.3 * u)
           .bezierCurveTo(X(0.65), b - 0.23 * u, X(0.65), b + 0.23 * u, X(0.23), b + 0.3 * u)
@@ -93,8 +95,11 @@ export function createView(app: Application) {
       if (seconds < 0.16) {
         const hit = project(path[0])
         const progress = seconds / 0.16
-        g.circle(((1+hit.x)*w)/2, ((1-hit.y)*h)/2, u*(0.18+0.45*progress))
-          .stroke({width: 3, color: game.best ? 0xd3ff58 : 0xffffff, alpha: 1-progress})
+        g.circle(((1 + hit.x) * w) / 2, ((1 - hit.y) * h) / 2, u * (0.18 + 0.45 * progress)).stroke({
+          width: 3,
+          color: game.best ? 0xd3ff58 : 0xffffff,
+          alpha: 1 - progress,
+        })
       }
       for (let j = 1; j <= 18 && j <= i; j++) {
         const pt = project(path[i - j])
@@ -129,7 +134,7 @@ export function createView(app: Application) {
       const mx = x + tx * u,
         my = y + ty * u,
         r = Math.max(5, u * 0.085)
-      g.moveTo(a,b).lineTo(mx,my).stroke({color:0xffffff,width:1.5,alpha:0.75})
+      g.moveTo(a, b).lineTo(mx, my).stroke({ color: 0xffffff, width: 1.5, alpha: 0.75 })
       g.circle(mx, my, r + 3).fill(0x102037)
       g.circle(mx, my, r + 1.5).fill(0xffffff)
       g.circle(mx, my, r).fill(0xff493c)

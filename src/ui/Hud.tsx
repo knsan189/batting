@@ -49,7 +49,7 @@ function Message({ score: s }: { score: Score }) {
     detail = ''
   const f = s.metrics
   if (s.stage === 'windup') title = '투구 준비'
-  else if (s.stage !== 'pitch') {
+  else if (s.stage === 'analysis') {
     if (f) {
       title = (s.best ? '정타! · ' : '') + f.side + ' ' + s.result
       detail =
@@ -67,7 +67,7 @@ function Message({ score: s }: { score: Score }) {
     }
   }
   return (
-    <section aria-live="polite">
+    <section aria-live="polite" data-stage={s.stage}>
       <motion.h2 key={title} initial={{ y: 4 }} animate={{ y: 0 }} transition={{ duration: 0.14 }}>
         {title}
       </motion.h2>
@@ -79,6 +79,9 @@ function Analysis({ score: s }: { score: Score }) {
   const pitch = s.current!,
     f = s.metrics,
     ms = s.timing
+  const error = Math.abs(ms ?? 0)
+  const grade =
+    ms === null ? undefined : error <= 12 ? '정확' : error <= 45 ? '좋음' : ms < 0 ? '빠름' : '늦음'
   return (
     <div id="analysis" className={s.best ? 'perfect' : !f ? 'taken' : 'contact'}>
       <div>
@@ -135,7 +138,10 @@ function Analysis({ score: s }: { score: Score }) {
         <small>
           <b>○ PCI</b>　<i className="text-[#ff795d]">● 공</i>
         </small>
-        <output id="timing">{timing(ms)}</output>
+        <output id="timing" data-grade={grade}>
+          {ms !== null && error <= 45 ? grade + ' · ' : ''}
+          {timing(ms)}
+        </output>
       </div>
       <div id="meter" hidden={ms === null}>
         <i id="needle" style={{ left: 50 + 49 * Math.max(-1, Math.min(1, (ms ?? 0) / 140)) + '%' }} />

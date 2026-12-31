@@ -1,6 +1,6 @@
 # NIGHT BAT
 
-단일 파일은 `play.html`을 열어 실행합니다. 원본은 `index.html`, `main.ts`, `src/`이며 빌드 시 `play.html`과 `dist/`를 다시 만듭니다.
+`npm run build`로 빌드한 뒤 `dist/index.html`을 열면 오프라인에서 실행할 수 있습니다. 원본은 `index.html`, `main.ts`, `src/`이며 빌드 결과는 `dist/`에 모입니다.
 
 ## 개발
 
@@ -11,7 +11,7 @@ Node.js 24 이상을 기준으로 `npm ci` 후 `npm run dev`를 실행합니다.
 | `npm test` | 타입 검사, 투구 조합, 카운트, 경기 상태 전환 검사 |
 | `npm run test:ui` | 단일 파일 생성 후 Chrome에서 연습 설정과 터치 조작 검사 |
 | `npm run test:visual` | Chrome에서 타격, PCI, 분석 화면 등을 실행하고 비교용 캡처 생성 |
-| `npm run build` | 타입 검사 후 웹 배포용 dist와 로컬용 play.html 생성 |
+| `npm run build` | 타입 검사 후 웹 배포와 오프라인 실행에 함께 쓰는 단일 파일 `dist/index.html` 생성 |
 | `npm run format` | 소스와 테스트 코드 정리 |
 
 ## 테스트와 이미지
@@ -34,6 +34,6 @@ Node.js 24 이상을 기준으로 `npm ci` 후 `npm run dev`를 실행합니다.
 - `src/ui/PracticeSettings.tsx`는 Base UI 대화상자와 Lucide 아이콘을 사용합니다. 편집 중인 설정은 적용할 때만 저장합니다.
 - `src/ui/store.ts`는 Zustand로 설정과 입력 방식을 관리합니다. 경기 단계나 기록이 바뀔 때만 Session에서 HUD용 데이터를 복사합니다. PCI 좌표와 매 프레임의 공 위치는 게임 루프에서 처리합니다.
 - `src/ui/theme.css`는 Tailwind CSS 유틸리티를 생성합니다. 경기 화면과 터치 레이아웃은 `base.css`, `mobile.css`에 유지합니다.
-- `vite.config.ts`는 웹 배포와 단일 파일의 Tailwind 컴파일 설정을 공유합니다. `pack.mjs`가 esbuild로 묶은 게임 코드와 이미지, CSS를 `play.html`에 포함합니다.
+- `vite.config.ts`의 `singleFile` 플러그인이 묶은 게임 코드와 CSS를 `dist/index.html`에 포함합니다. 이미지는 data URL로 코드에 들어갑니다.
 
 시간은 프레임의 밀리초 단위 시각을 사용합니다. 비행 계산은 초, 거리와 속도는 m와 m/s입니다. PCI의 오른쪽과 아래가 양수이며, 게임 공간에서 투수 방향은 음의 Z축입니다.

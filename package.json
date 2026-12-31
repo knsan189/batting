@@ -5,12 +5,11 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc",
-    "standalone": "node pack.mjs",
-    "build": "tsc && vite build && node pack.mjs",
+    "build": "tsc && vite build",
     "test": "tsc && node tests/game/practice-test.mjs && node tests/game/miss-check.mjs && node tests/game/walls.mjs",
-    "test:ui": "node pack.mjs && node tests/visual/lobby-check.mjs && node tests/ui/practice-check.mjs && node tests/ui/mobile-check.mjs",
-    "format": "prettier --write src tests main.ts pack.mjs",
-    "test:visual": "node pack.mjs && node tests/visual/analysis-check.mjs && node tests/visual/flight-check.mjs && node tests/visual/pci-check.mjs && node tests/visual/sd-check.mjs && node tests/visual/swing-check.mjs && node tests/visual/touch-check.mjs && node tests/visual/view-check.mjs && node tests/visual/foul-walls.mjs && node tests/visual/bat-aim.mjs"
+    "test:ui": "vite build && node tests/visual/lobby-check.mjs && node tests/ui/practice-check.mjs && node tests/ui/mobile-check.mjs",
+    "format": "prettier --write src tests main.ts vite.config.ts",
+    "test:visual": "vite build && node tests/visual/analysis-check.mjs && node tests/visual/flight-check.mjs && node tests/visual/pci-check.mjs && node tests/visual/sd-check.mjs && node tests/visual/swing-check.mjs && node tests/visual/touch-check.mjs && node tests/visual/view-check.mjs && node tests/visual/foul-walls.mjs && node tests/visual/bat-aim.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

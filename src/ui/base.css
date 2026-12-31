@@ -51,6 +51,20 @@ body {
   border-top: 1px solid #344560;
   margin: 5px 0;
 }
+@media (orientation: landscape) {
+  section[data-stage='windup'] {
+    visibility: hidden;
+  }
+}
+#timing[data-grade='정확'] {
+  color: #d3ff58;
+}
+#timing[data-grade='좋음'] {
+  color: #87edcc;
+}
+#timing:is([data-grade='빠름'], [data-grade='늦음']) {
+  color: #ffac79;
+}
 #meter {
   position: relative;
   background: linear-gradient(90deg, #ef8256, #ffd578 32%, #bcfb63 46% 54%, #ffd578 68%, #ef8256);

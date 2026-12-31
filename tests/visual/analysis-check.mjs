@@ -28,7 +28,7 @@ try {
             new PointerEvent('pointermove', {
               pointerType: 'mouse',
               clientX: 450,
-              clientY: 354 + offset,
+              clientY: innerHeight * 0.61 + offset,
             }),
           )
           window.clock += delay

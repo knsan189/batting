@@ -6,49 +6,55 @@ import { createView } from './src/render/view'
 import { mountHud } from './src/ui/Hud'
 import { publish, useGameUI } from './src/ui/store'
 
-const app = new Application()
-await app.init({
-  backgroundAlpha: 0,
-  antialias: true,
-  resolution: Math.min(devicePixelRatio, 2),
-  autoDensity: true,
-})
-document.querySelector('#park')!.after(app.canvas)
+// Not a top-level await: in the single-file build, PixiJS's lazily imported modules sit below this code
+// and are only initialized once the module has finished evaluating.
+async function boot() {
+  const app = new Application()
+  await app.init({
+    backgroundAlpha: 0,
+    antialias: true,
+    resolution: Math.min(devicePixelRatio, 2),
+    autoDensity: true,
+  })
+  document.querySelector('#park')!.after(app.canvas)
 
-const game = new Session()
-const aim = { x: 0, y: 0 }
-const view = createView(app)
-publish(game, performance.now())
-mountHud({
-  start: () => {
-    const now = performance.now()
-    game.start(now, useGameUI.getState().options)
-    publish(game, now)
-  },
-  pause,
-})
-const releaseStick = bindControls(
-  aim,
-  view.layout,
-  () => game.playing,
-  () => game.hit(performance.now(), aim),
-  (touch) => useGameUI.setState({ touch }),
-)
-
-function pause() {
-  if (!game.playing) return
-  releaseStick()
-  game.stop()
+  const game = new Session()
+  const aim = { x: 0, y: 0 }
+  const view = createView(app)
   publish(game, performance.now())
-}
-addEventListener('blur', pause)
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) pause()
-})
+  mountHud({
+    start: () => {
+      const now = performance.now()
+      game.start(now, useGameUI.getState().options)
+      publish(game, now)
+    },
+    pause,
+  })
+  const releaseStick = bindControls(
+    aim,
+    view.layout,
+    () => game.playing,
+    () => game.hit(performance.now(), aim),
+    (touch) => useGameUI.setState({ touch }),
+  )
 
-app.ticker.add(() => {
-  const now = performance.now()
-  game.tick(now, aim, useGameUI.getState().options)
-  publish(game, now)
-  view.draw(game, aim, now)
-})
+  function pause() {
+    if (!game.playing) return
+    releaseStick()
+    game.stop()
+    publish(game, performance.now())
+  }
+  addEventListener('blur', pause)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pause()
+  })
+
+  app.ticker.add(() => {
+    const now = performance.now()
+    game.tick(now, aim, useGameUI.getState().options)
+    publish(game, now)
+    view.draw(game, aim, now)
+  })
+}
+
+void boot()
