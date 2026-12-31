@@ -1,4 +1,5 @@
 import { Application, Graphics } from 'pixi.js'
+import { MathUtils } from 'three'
 import { render, project, fit, delivery, pitchScreen } from './field'
 import { moveBat } from './bat'
 import { playback } from '../game/flight'
@@ -101,7 +102,10 @@ export function createView(app: Application) {
       const i = Math.floor(frame)
       const pos = path[i].clone().lerp(path[Math.min(i + 1, path.length - 1)], frame - i)
       const f = Math.min(1, seconds / 0.32)
-      render(pos, f * f * (3 - 2 * f), azimuth, play, seconds * playback)
+      const time = seconds * playback
+      // Watch the throw from the foul side, so that the runner does not cross the picture.
+      const turn = play?.relay ? MathUtils.smoothstep(time, play.time, play.relay.release + 0.3) : 0
+      render(pos, f * f * (3 - 2 * f), azimuth + (-0.45 - azimuth) * turn, play, time)
       if (seconds < 0.16) {
         const hit = project(path[0])
         const progress = seconds / 0.16

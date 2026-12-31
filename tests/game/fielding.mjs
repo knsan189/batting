@@ -6,7 +6,7 @@ const bundle = await build({
   stdin: {
     contents: `export { Session } from './session'
       export { simulateFlight, playTime, flightTime } from './flight'
-      export { fielders } from './fielding'
+      export { fielders, firstBase, held } from './fielding'
       export { Vector3 } from 'three'`,
     resolveDir: fileURLToPath(new URL('../../src/game/', import.meta.url)),
     loader: 'ts',
@@ -15,9 +15,10 @@ const bundle = await build({
   write: false,
   format: 'esm',
 })
-const { Session, simulateFlight, playTime, flightTime, fielders, Vector3 } = await import(
-  'data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64')
-)
+const { Session, simulateFlight, playTime, flightTime, fielders, firstBase, held, Vector3 } =
+  await import(
+    'data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64')
+  )
 function launch(speed, angle, azimuth) {
   const [a, z] = [angle, azimuth].map((v) => (v * Math.PI) / 180)
   const velocity = new Vector3(Math.sin(z) * Math.cos(a), Math.sin(a), -Math.cos(z) * Math.cos(a))
@@ -40,6 +41,44 @@ for (const [speed, angle, azimuth, label] of [
 // Home runs and fouls have no play.
 assert.equal(launch(48, 30, 0).play, undefined)
 assert.equal(launch(40, 20, 55).play, undefined)
+
+// A ground out is decided when the ball reaches first base ahead of the batter.
+let throws = 0
+let steps = 0
+let close = 0
+for (let speed = 15; speed <= 50; speed += 2.5)
+  for (let angle = -40; angle <= 6; angle += 2)
+    for (let azimuth = -44; azimuth <= 44; azimuth += 4) {
+      const flight = launch(speed, angle, azimuth)
+      const { play, path } = flight
+      const where = `${speed} m/s, ${angle}, ${azimuth}`
+      assert.equal(play.label.endsWith('땅볼 아웃'), play.out && !!play.relay, where)
+      assert.equal(play.out, play.bases === 0, where)
+      if (!play.relay) {
+        assert(held(play, play.time) && !held(play, play.time - 0.01), where)
+        continue
+      }
+      const { release, arrive, unassisted } = play.relay
+      assert(play.time < release && release < arrive, where)
+      assert.equal(play.out, arrive <= firstBase.time, where)
+      const last = path.at(-1)
+      assert(Math.hypot(last.x - firstBase.x, last.z - firstBase.z) < 1e-6, where)
+      assert(Math.abs((path.length - 1) * flight.dt - arrive) < 0.02, where)
+      // The ball never jumps, so the camera can follow it.
+      for (let i = play.index + 1; i < path.length; i++)
+        assert(path[i].distanceTo(path[i - 1]) < 0.6, where)
+      assert.equal(unassisted, play.fielder === 1, where)
+      // It is only visible during the throw.
+      assert(held(play, (play.time + release) / 2) && held(play, arrive), where)
+      assert.equal(held(play, (release + arrive) / 2), unassisted, where)
+      if (unassisted) steps++
+      else throws++
+      if (!play.out) {
+        assert.equal(play.label, '내야안타', where)
+        close++
+      }
+    }
+assert(throws > 100 && steps > 20 && close > 5, `${throws} throws, ${steps} steps, ${close} close`)
 
 // Every fair ball is fielded soon, by somebody who could have run there.
 for (let speed = 10; speed <= 52; speed += 3)

@@ -124,6 +124,139 @@ export function mirrorPitcher(sheet: CanvasImageSource) {
   texture.colorSpace = T.SRGBColorSpace
   return texture
 }
+// Copy of the pitcher sheet whose fourth cell reaches up for a fly ball. The glove moves from the
+// chest to the raised hand, and a copy of that hand takes its place.
+export function catchSheet(sheet: CanvasImageSource) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 1536
+  canvas.height = 1024
+  const c = canvas.getContext('2d')!
+  c.drawImage(sheet, 0, 0)
+  const top = 512
+  const cut = (points: number[][]) => {
+    c.beginPath()
+    for (const [x, y] of points) c.lineTo(x, y)
+    c.closePath()
+  }
+  const glove = [
+    [291, 318],
+    [299, 298],
+    [313, 279],
+    [335, 268],
+    [358, 270],
+    [374, 285],
+    [384, 303],
+    [382, 330],
+    [368, 351],
+    [346, 363],
+    [322, 364],
+    [301, 353],
+    [291, 338],
+  ]
+  const fist = [
+    [122, 185],
+    [130, 168],
+    [150, 157],
+    [172, 158],
+    [190, 170],
+    [196, 190],
+    [188, 212],
+    [168, 219],
+    [142, 219],
+    [125, 206],
+  ]
+  // Copies a piece of the original cell, moved and turned around its centre.
+  const paste = (shape: number[][], [x, y]: number[], [toX, toY]: number[], angle: number, size = 1) => {
+    c.save()
+    c.translate(toX, top + toY)
+    c.rotate(angle)
+    c.scale(size, size)
+    cut(shape.map(([px, py]) => [px - x, py - y]))
+    c.clip()
+    c.drawImage(sheet, 0, top, 512, 512, -x, -y, 512, 512)
+    c.restore()
+  }
+  c.save()
+  cut(glove.map(([x, y]) => [338 + (x - 338) * 1.05, top + 316 + (y - 316) * 1.05]))
+  c.clip()
+  c.clearRect(280, top + 250, 120, 130)
+  // The side of the body that the glove was hiding.
+  for (const [x, y, w, h, color] of [
+    [280, 262, 36, 78, '#0b0b16'],
+    [280, 262, 31, 76, '#2c3b9c'],
+    [300, 262, 11, 76, '#222d7d'],
+    [280, 336, 36, 8, '#0b0b16'],
+    [280, 344, 32, 26, '#0b0b16'],
+    [280, 346, 27, 24, '#e8dcdc'],
+  ] as const) {
+    c.fillStyle = color
+    c.fillRect(x, top + y, w, h)
+  }
+  c.restore()
+  paste(fist, [159, 188], [322, 312], Math.PI, 0.9)
+  paste(glove, [338, 316], [156, 180], -0.5, 1.12)
+  return canvas
+}
+// The batter running away from the camera, on a grid of 96 x 96 blocks with an outline.
+export function runnerTexture(other: boolean) {
+  const size = 96
+  const block = 4
+  const colors = {
+    red: ['#a52a3c', '#d8413a', '#f0675a'],
+    white: ['#bfb0c6', '#f0e6e6', '#ffffff'],
+    skin: ['#d5835a', '#f2a878', '#ffc79b'],
+    shoe: ['#5d1a2c', '#8e2438', '#c4495a'],
+    hair: ['#2c1822', '#432630', '#5a3840'],
+  }
+  const ink = '#0e0a16'
+  const grid = Array.from({ length: size }, () => Array<string>(size).fill(''))
+  // A tilted ellipse, lit from the upper left. Each part draws its own outline.
+  function part(cx: number, cy: number, rx: number, ry: number, name: keyof typeof colors, tilt = 0) {
+    const [cos, sin] = [Math.cos(tilt), Math.sin(tilt)]
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) {
+        const [dx, dy] = [x + 0.5 - cx, y + 0.5 - cy]
+        const [u, v] = [dx * cos + dy * sin, dy * cos - dx * sin]
+        const edge = Math.hypot(u / (rx + 1.8), v / (ry + 1.8))
+        if (edge > 1) continue
+        const inside = Math.hypot(u / rx, v / ry) <= 1
+        const light = -dx / rx - dy / ry
+        const tone = light > 0.95 ? 2 : light < -0.6 ? 0 : 1
+        grid[y][other ? size - 1 - x : x] = inside ? colors[name][tone] : ink
+      }
+  }
+  // Legs: one kicked up behind, one planted.
+  part(56, 71, 6, 8, 'white', -0.3)
+  part(61, 80, 8, 5.5, 'shoe', 0.5)
+  part(39, 75, 6.5, 11, 'white', 0.1)
+  part(38, 89, 8, 4.8, 'shoe')
+  // Arms swing against the legs.
+  part(25, 57, 7, 5.5, 'red', -0.5)
+  part(19, 64, 5.5, 5.5, 'skin')
+  part(70, 55, 7, 5.5, 'red', -0.5)
+  part(76, 47, 5.5, 5.5, 'skin')
+  // Body, hair and helmet.
+  part(48, 57, 17, 14, 'red')
+  part(48, 37, 19, 9, 'hair')
+  part(26, 34, 4, 5, 'skin')
+  part(70, 34, 4, 5, 'skin')
+  part(48, 22, 24, 19, 'red')
+  const { canvas, rect } = painter(size * block, size * block)
+  grid.forEach((row, y) =>
+    row.forEach((color, x) => color && rect(x * block, y * block, block, block, color)),
+  )
+  // The number reads the same way on both strides.
+  const digit = (x: number, rows: string[]) =>
+    rows.forEach((row, j) =>
+      [...row].forEach(
+        (v, i) =>
+          v === '#' && rect((x + i * 2) * block, (51 + j * 2) * block, 2 * block, 2 * block, '#fff'),
+      ),
+    )
+  digit(38, ['####', '...#', '...#', '####', '#...', '####'])
+  digit(49, ['####', '...#', '..#.', '..#.', '.#..', '.#..'])
+  return finish(canvas)
+}
 // Hard steps from shadow to light.
 export function toonRamp() {
   const texture = new T.DataTexture(new Uint8Array([120, 185, 235, 255]), 4, 1, T.RedFormat)

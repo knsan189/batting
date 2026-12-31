@@ -59,7 +59,7 @@ export function createSound() {
     if (!fielded && flight?.play && game.elapsedFlight(now) >= playTime(flight)) {
       fielded = true
       if (flight.play.out) mitt(audio, at)
-      else cheer(audio, at, flight.play.label === '안타' ? 0.4 : 0.7)
+      else cheer(audio, at, flight.play.bases === 1 ? 0.4 : 0.7)
     }
     if (done) return
     if (flight) {

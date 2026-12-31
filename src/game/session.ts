@@ -65,7 +65,7 @@ export class Session {
     return this.result !== '' && !this.flight && this.timing !== null && now > this.plate + pitchEnd
   }
 
-  // Fair balls stay undecided until a fielder has the ball.
+  // Fair balls stay undecided until they are fielded and any throw to first base arrives.
   pending(now: number) {
     return !!this.flight?.play && this.elapsedFlight(now) < playTime(this.flight)
   }

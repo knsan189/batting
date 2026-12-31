@@ -66,6 +66,7 @@ function Message({ score: s }: { score: Score }) {
         (s.result.includes('아웃') ? '' : f.side + ' ') +
         s.result
       detail =
+        (f.force && s.stage === 'analysis' ? '1루 포스아웃 · ' : '') +
         Math.round(f.speed * 3.6) +
         ' km/h · ' +
         Math.round(f.angle) +

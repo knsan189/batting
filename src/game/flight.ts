@@ -1,6 +1,6 @@
 import { Vector3 as V } from 'three'
 import type { Collision } from './bat'
-import { field } from './fielding'
+import { field, relayPath } from './fielding'
 import { bleacherHeight, collideFoulWall, fenceRadius, wallHeight, seatHeight } from './boundary'
 
 // Home runs that leave the park stay visible for a moment behind the bleachers.
@@ -97,13 +97,16 @@ export function simulateFlight(contact: V, hit: Collision) {
           : '뜬공'
 
   const play = foul || homer ? undefined : field(path, dt, airborne, angle < 25)
-  // The ball stays with the fielder.
-  if (play) path.length = play.index + 1
+  // The ball stays with the fielder or is thrown to first base.
+  if (play) {
+    path.length = play.index + 1
+    path.push(...relayPath(play, dt))
+  }
   return { speed, angle, azimuth, side, kind, carry, path, dt, play, location: hit.location }
 }
 export type Flight = ReturnType<typeof simulateFlight>
 export const playback = 1.25
-// Seconds on screen until the ball is fielded or lands for good.
+// Seconds on screen until the play is decided or the ball lands for good.
 export function playTime(f: Flight) {
   return ((f.path.length - 1) * f.dt) / playback
 }

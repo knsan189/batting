@@ -66,6 +66,7 @@ function snapshot(game: Session, stage: ReturnType<Session['stage']>) {
     carry: flight.carry,
     location: flight.location,
     side: flight.side,
+    force: !!flight.play?.out && !!flight.play.relay,
   }
   // Do not give the result away while the ball is still in play.
   const pending = stage === 'pitch' || stage === 'flight' ? flight?.play : undefined

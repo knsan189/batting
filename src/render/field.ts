@@ -3,7 +3,7 @@ import { addFoulWalls } from './foulWalls'
 import { addGround, addOutfield, addSky } from './stadium'
 import { mirrorPitcher } from './textures'
 import { addFielders } from './fielders'
-import type { Play } from '../game/fielding'
+import { held, type Play } from '../game/fielding'
 import { constrainCamera } from '../game/boundary'
 import pitcherUrl from '../assets/pitcher.png'
 export const V = T.Vector3
@@ -87,8 +87,7 @@ export function render(p?: T.Vector3, follow = 0, azimuth = 0, play?: Play, time
   pitcher.visible = pitcherShadow.visible = follow < 0.55
   camera.position.copy(base)
   camera.rotation.set(0, 0, 0)
-  // A fielded ball is inside the glove.
-  ball.visible = shadow.visible = !!p && !(play && time >= play.time)
+  ball.visible = shadow.visible = !!p && !(play && held(play, time))
   if (p) {
     if (follow > 0) {
       const along = new V(Math.sin(azimuth), 0, -Math.cos(azimuth))
