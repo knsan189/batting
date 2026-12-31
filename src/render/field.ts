@@ -68,19 +68,32 @@ export function delivery(frame: number, left: boolean) {
   sheet.offset.set((frame % 3) / 3, frame < 3 ? 0.5 : 0)
   pitcher.center.set(0.5, 1 - [187, 187, 187, 186, 185, 185][frame] / 200)
 }
+// Distance of the batting camera behind the plate. Close up, perspective holds every pitch above the
+// zone until the last moment. From further back with a longer lens, high and low pitches separate
+// earlier. The camera that follows the ball uses the wide lens of a 3 m distance.
+const back = 6
+const wide = 3
 let focal = 1
-let horizon = 0.305
+let horizon = 0.37
+function setLens(length: number, height: number) {
+  focal = length
+  camera.fov = (2 * Math.atan(height / (2 * focal)) * 180) / Math.PI
+  camera.updateProjectionMatrix()
+}
+let screenHeight = 1
+let plateScale = 1
 export function fit(width: number, height: number, unit: number, centerY: number) {
   renderer.setSize(width, height, false)
-  focal = (unit * 3) / 0.28
-  camera.fov = (2 * Math.atan(height / (2 * focal)) * 180) / Math.PI
+  // Pixels per metre at the plate.
+  plateScale = unit / 0.28
+  screenHeight = height
   camera.aspect = width / height
-  camera.updateProjectionMatrix()
   // Match the off-axis projection to the PCI center at the plate.
-  horizon = width > height ? 0.25 : 0.305
-  base.set(0, 0.95 + ((centerY - horizon * height) * 3) / focal, 3)
+  horizon = width > height ? 0.31 : 0.37
+  base.set(0, 0.95 + (centerY - horizon * height) / plateScale, back)
 }
 export function render(p?: T.Vector3, follow = 0, azimuth = 0, play?: Play, time = 0) {
+  setLens(plateScale * T.MathUtils.lerp(back, wide, follow), screenHeight)
   camera.projectionMatrix.elements[9] = (2 * horizon - 1) * (1 - follow)
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
   swingGroup.visible = follow < 0.32
