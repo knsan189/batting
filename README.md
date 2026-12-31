@@ -6,13 +6,13 @@
 
 Node.js 24 이상을 기준으로 `npm ci` 후 `npm run dev`를 실행합니다.
 
-| 명령 | 용도 |
-| --- | --- |
-| `npm test` | 타입 검사, 투구 조합, 카운트, 경기 상태 전환 검사 |
-| `npm run test:ui` | 단일 파일 생성 후 Chrome에서 연습 설정과 터치 조작 검사 |
-| `npm run test:visual` | Chrome에서 타격, PCI, 분석 화면 등을 실행하고 비교용 캡처 생성 |
-| `npm run build` | 타입 검사 후 웹 배포와 오프라인 실행에 함께 쓰는 단일 파일 `dist/index.html` 생성 |
-| `npm run format` | 소스와 테스트 코드 정리 |
+| 명령                  | 용도                                                                              |
+| --------------------- | --------------------------------------------------------------------------------- |
+| `npm test`            | 타입 검사, 투구 조합, 카운트, 경기 상태 전환 검사                                 |
+| `npm run test:ui`     | 단일 파일 생성 후 Chrome에서 연습 설정과 터치 조작 검사                           |
+| `npm run test:visual` | Chrome에서 타격, PCI, 분석 화면 등을 실행하고 비교용 캡처 생성                    |
+| `npm run build`       | 타입 검사 후 웹 배포와 오프라인 실행에 함께 쓰는 단일 파일 `dist/index.html` 생성 |
+| `npm run format`      | 소스와 테스트 코드 정리                                                           |
 
 ## 테스트와 이미지
 
@@ -27,11 +27,12 @@ Node.js 24 이상을 기준으로 `npm ci` 후 `npm run dev`를 실행합니다.
 - `main.ts`가 입력과 화면을 연결하고 매 프레임 같은 시각을 게임과 화면에 전달합니다.
 - `src/game/session.ts`가 한 연습 세션의 투구, 타격, 카운트, 타석 기록을 관리합니다. 브라우저 API를 사용하지 않습니다.
 - `src/game/judge.ts`가 스윙의 타이밍과 PCI 정확도를 따로 평가합니다. 둘 다 완벽하면 퍼펙트-퍼펙트입니다. 몸쪽 공은 조금 일찍, 바깥쪽 공은 조금 늦게 쳐야 정확한 타이밍입니다. 일반·컨택·파워 스윙의 PCI 크기, 타이밍 폭, 타구 속도도 이 파일의 `swings`에서 정합니다. 조작은 클릭·Space(일반), Q(컨택), E·우클릭(파워)입니다.
+- `src/game/fielding.ts`가 수비수 8명의 위치, 속도, 반응 시간으로 안타와 아웃을 정합니다. 타구에 가장 먼저 닿는 수비수를 찾고, 공이 땅에 닿은 뒤라면 송구와 타자 주자의 도착 시간을 비교합니다.
 - `src/game/practice.ts`에서 구종, 배합, 코스, 카운트 규칙을 정의합니다.
 - `src/game/bat.ts`에서 계산한 배트 윤곽과 자세를 충돌 검사와 3D 표시에 함께 사용합니다. `flight.ts`는 충돌 후 비행과 바운드를 계산합니다.
 - `src/input/controls.ts`는 마우스와 터치 좌표를 존 중심 기준 PCI 좌표로 변환합니다.
 - `src/audio/`는 타격음, 헛스윙, 미트, 관중 소리를 Web Audio로 합성합니다. 음원 파일은 없으며, `sound.ts`가 매 프레임 Session 상태를 읽어 재생합니다.
-- `src/render/`는 Three.js 경기장 및 배트, PixiJS 타격 커서와 타구 잔상을 그립니다.
+- `src/render/`는 Three.js 경기장 및 배트, PixiJS 타격 커서와 타구 잔상을 그립니다. `textures.ts`가 노을, 잔디, 관중석, 전광판 텍스처를 시작할 때 픽셀아트로 그리고, `stadium.ts`가 이를 경기장에 배치합니다.
 - `src/ui/Hud.tsx`는 React 점수판, 타격 분석, 모바일 조작 버튼과 Motion 전환을 표시합니다.
 - `src/ui/PracticeSettings.tsx`는 Base UI 대화상자와 Lucide 아이콘을 사용합니다. 편집 중인 설정은 적용할 때만 저장합니다.
 - `src/ui/store.ts`는 Zustand로 설정과 입력 방식을 관리합니다. 경기 단계나 기록이 바뀔 때만 Session에서 HUD용 데이터를 복사합니다. PCI 좌표와 매 프레임의 공 위치는 게임 루프에서 처리합니다.

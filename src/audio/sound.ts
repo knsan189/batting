@@ -1,3 +1,4 @@
+import { playTime } from '../game/flight'
 import type { Session } from '../game/session'
 import { ambience, cheer, crack, mitt, whiteNoise, whoosh } from './synth'
 
@@ -9,7 +10,8 @@ export function createSound() {
   let out: GainNode | undefined
   let swing = -Infinity,
     pitch = 0,
-    done = true
+    done = true,
+    fielded = true
 
   // Browsers only allow audio after a user gesture, so call this from the start button.
   function start() {
@@ -47,13 +49,19 @@ export function createSound() {
       pitch = game.release
       swing = -Infinity
       done = false
+      fielded = false
     }
     if (game.swingAt !== swing) {
       swing = game.swingAt
       whoosh(audio, at)
     }
-    if (done) return
     const { flight } = game
+    if (!fielded && flight?.play && game.elapsedFlight(now) >= playTime(flight)) {
+      fielded = true
+      if (flight.play.out) mitt(audio, at)
+      else cheer(audio, at, flight.play.label === '안타' ? 0.4 : 0.7)
+    }
+    if (done) return
     if (flight) {
       if (game.elapsedFlight(now) < 0) return
       done = true

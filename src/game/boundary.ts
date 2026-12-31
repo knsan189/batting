@@ -4,6 +4,13 @@ import { Vector3 } from 'three'
 export const fenceRadius = 120
 export const pole = fenceRadius / Math.SQRT2
 export const wallHeight = 3
+// Rows of seats behind the outfield fence.
+export const bleachers = { from: fenceRadius + 1.5, to: fenceRadius + 24, slope: 0.3 }
+export function bleacherHeight(radius: number) {
+  const { from, to, slope } = bleachers
+  if (radius > to) return 0
+  return wallHeight + Math.max(0, radius - from) * slope
+}
 const right = [
   [0, 12],
   [7, 12],
@@ -22,6 +29,13 @@ export const foulWalls = [-1, 1].flatMap((side) =>
 )
 
 export function constrainCamera(position: Vector3) {
+  // Watch home runs from inside the park instead of flying into the seats.
+  const radius = Math.hypot(position.x, position.z)
+  const limit = fenceRadius - 12
+  if (radius > limit) {
+    position.x *= limit / radius
+    position.z *= limit / radius
+  }
   for (const { outward, limit } of foulWalls) {
     const over = position.dot(outward) - limit + 0.45
     if (over > 0) position.addScaledVector(outward, -over)

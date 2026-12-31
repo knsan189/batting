@@ -88,12 +88,12 @@ export function createView(app: Application) {
     hole.clear().rect(-10, -10, 1, 1).fill(0xffffff)
     if (game.flight && game.elapsedFlight(now) >= 0) {
       const seconds = game.elapsedFlight(now)
-      const { path, azimuth, dt } = game.flight!
+      const { path, azimuth, dt, play } = game.flight!
       const frame = Math.min(path.length - 1, (seconds * playback) / dt)
       const i = Math.floor(frame)
       const pos = path[i].clone().lerp(path[Math.min(i + 1, path.length - 1)], frame - i)
       const f = Math.min(1, seconds / 0.32)
-      render(pos, f * f * (3 - 2 * f), azimuth)
+      render(pos, f * f * (3 - 2 * f), azimuth, play, seconds * playback)
       if (seconds < 0.16) {
         const hit = project(path[0])
         const progress = seconds / 0.16

@@ -2,40 +2,39 @@ import * as T from 'three'
 
 import type { Aim } from '../game/session'
 import { profile, type Swing } from '../game/bat'
+import { batTexture, toonRamp } from './textures'
 const up = new T.Vector3(0, 1, 0)
 const forward = new T.Vector3(0, 0, 1)
 const bat = new T.Group()
-function part(shape: number[][], color: number) {
-  const geo = new T.LatheGeometry(
+const length = profile[profile.length - 1][1]
+function lathe(shape: number[][]) {
+  const geometry = new T.LatheGeometry(
     shape.map(([r, y]) => new T.Vector2(r, y)),
     32,
   )
-  const mesh = new T.Mesh(geo, new T.MeshStandardMaterial({ color, roughness: 0.53 }))
-  bat.add(mesh)
+  // LatheGeometry spaces V by point. Use the distance along the bat instead.
+  const { position, uv } = geometry.attributes
+  for (let i = 0; i < position.count; i++) uv.setY(i, position.getY(i) / length)
+  return geometry
 }
-
-part(profile, 0xdf9146)
-part(
-  [
-    [0.015, 0.025],
-    [0.015, 0.29],
-  ],
-  0x161b35,
+bat.add(
+  new T.Mesh(
+    lathe(profile),
+    new T.MeshToonMaterial({ map: batTexture(length), gradientMap: toonRamp() }),
+  ),
 )
-for (let i = 0; i < 11; i++)
-  part(
-    [
-      [0.0154, 0.03 + i * 0.023],
-      [0.0154, 0.033 + i * 0.023],
-    ],
-    0x495072,
-  )
-part(
-  [
-    [0.015, 0.29],
-    [0.015, 0.307],
-  ],
-  0xb5ee27,
+// An enlarged shell seen from the inside draws a dark outline like the one on the pitcher.
+const outline = 0.0055
+bat.add(
+  new T.Mesh(
+    lathe(
+      profile.map(([r, y], i) => [
+        r && r + outline,
+        y + (i < 2 ? -outline : i > profile.length - 3 ? outline : 0),
+      ]),
+    ),
+    new T.MeshBasicMaterial({ color: 0x1d1024, side: T.BackSide, fog: false }),
+  ),
 )
 
 // World-space ribbon between successive barrel positions.

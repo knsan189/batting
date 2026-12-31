@@ -249,7 +249,7 @@ p {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(#050e25b8, transparent 22%, transparent 76%, #060e258c);
+  background: linear-gradient(#050e2566, transparent 16%, transparent 78%, #060e2570);
 }
 .playing button,
 .playing aside {
@@ -586,5 +586,27 @@ aside,
   }
   #analysis #pitchInfo {
     font-size: 10px;
+  }
+}
+
+/* Four stats do not fit next to the count on a phone. */
+@media (max-width: 480px) {
+  .stats span:has(#count) {
+    display: none;
+  }
+  .stats span:has(#count) + span {
+    border-left: 0;
+  }
+}
+#verdict,
+#pitchInfo {
+  white-space: nowrap;
+}
+@media (max-width: 360px) {
+  .stats {
+    padding: 0 4px;
+  }
+  .stats span {
+    padding: 0 4px;
   }
 }

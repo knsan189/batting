@@ -43,6 +43,11 @@ for (const [speed, angle] of [
   assert(path.every((p) => radius(p) <= 120))
 }
 assert.equal(launch(48, 30, 55).kind, '파울')
+// Home runs stop on the bleachers instead of falling through them.
+const landing = launch(46, 32)
+assert.equal(landing.kind, '홈런')
+const seat = landing.path.at(-1)
+assert(radius(seat) < 144 && seat.y > 3 && landing.carry > radius(seat))
 
 // Fixed seed, so a failure can be reproduced.
 let seed = 83

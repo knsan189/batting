@@ -1,7 +1,7 @@
 import { ChevronsRight, Target, Gauge, CircleDot, MousePointer2, Hand } from 'lucide-react'
 import artwork from '../assets/title.png'
 import { profiles } from '../game/practice'
-import { useGameUI } from './store'
+import { average, useGameUI } from './store'
 import { PracticeSettings } from './PracticeSettings'
 
 export function Lobby({ start, touch }: { start: () => void; touch: boolean }) {
@@ -51,7 +51,7 @@ export function Lobby({ start, touch }: { start: () => void; touch: boolean }) {
         </div>
         {paused ? (
           <div className="summary">
-            투구 {score.total}　 컨택 {score.hits}　 정타 {score.perfect}
+            투구 {score.total}　 {score.atBats}타수 {score.hits}안타　 타율 {average(score)}
           </div>
         ) : (
           <div className="summary">

@@ -11,7 +11,7 @@ import {
   type Grade,
   type SwingType,
 } from './judge'
-import { simulateFlight, flightTime, type Flight } from './flight'
+import { simulateFlight, flightTime, playTime, type Flight } from './flight'
 
 export type Aim = { x: number; y: number }
 const clamp = (v: number) => Math.min(1, Math.max(-1, v))
@@ -24,6 +24,7 @@ export class Session {
   paused = false
   total = 0
   hits = 0
+  atBats = 0
   perfect = 0
   history: string[] = []
   atBat = 1
@@ -60,10 +61,15 @@ export class Session {
     return this.result !== '' && !this.flight && this.timing !== null && now > this.plate + pitchEnd
   }
 
+  // Fair balls stay undecided until a fielder has the ball.
+  pending(now: number) {
+    return !!this.flight?.play && this.elapsedFlight(now) < playTime(this.flight)
+  }
+
   stage(now: number) {
     if (!this.current) return 'idle'
     if (now < this.release) return 'windup'
-    if (this.flight) return now < this.contactAt ? 'pitch' : 'analysis'
+    if (this.flight) return now < this.contactAt ? 'pitch' : this.pending(now) ? 'flight' : 'analysis'
     if (!this.result) return 'pitch'
     return now > this.plate + pitchEnd ? 'analysis' : 'result'
   }
@@ -156,18 +162,20 @@ export class Session {
         -contact.velocity.z > speed * 0.7)
     this.perfectPerfect = this.grades.timing.tier === 'perfect' && this.grades.pci.tier === 'perfect'
     this.contactAt = this.plate + contact.ms
-    this.record(kind)
+    this.record(this.flight.play?.label ?? kind)
   }
 
   private record(kind: string) {
     this.total++
     this.pitches++
-    if (this.flight) this.hits++
     if (this.best) this.perfect++
     const next = advance(this.count, kind)
     this.count = { balls: next.balls, strikes: next.strikes }
     this.result = next.end || kind
     if (next.end) {
+      if (next.end !== '볼넷') this.atBats++
+      if (this.flight && (this.flight.play ? !this.flight.play.out : this.flight.kind === '홈런'))
+        this.hits++
       if (kind === '파울팁' && next.end === '삼진') this.result = '파울팁 삼진'
       this.history.push(this.atBat + '타석 · ' + this.pitches + '구 · ' + next.end)
       this.pitches = 0

@@ -39,6 +39,7 @@ function snapshot(game: Session, stage: ReturnType<Session['stage']>) {
   const {
     total,
     hits,
+    atBats,
     perfect,
     atBat,
     displayCount,
@@ -61,11 +62,14 @@ function snapshot(game: Session, stage: ReturnType<Session['stage']>) {
     location: flight.location,
     side: flight.side,
   }
+  // Do not give the result away while the ball is still in play.
+  const pending = stage === 'pitch' || stage === 'flight' ? flight?.play : undefined
   return {
     stage,
     release,
     total,
-    hits,
+    hits: hits - (pending && !pending.out ? 1 : 0),
+    atBats: atBats - (pending ? 1 : 0),
     perfect,
     atBat,
     displayCount,
@@ -75,12 +79,18 @@ function snapshot(game: Session, stage: ReturnType<Session['stage']>) {
     grades,
     perfectPerfect,
     swingType,
-    result,
+    result: pending && flight ? flight.kind : result,
     best,
     metrics,
     paused,
-    history: game.history.slice(-10).reverse(),
+    history: game.history
+      .slice(0, pending ? -1 : undefined)
+      .slice(-10)
+      .reverse(),
   }
+}
+export function average({ hits, atBats }: { hits: number; atBats: number }) {
+  return atBats ? (hits / atBats).toFixed(3).replace(/^0/, '') : '-'
 }
 export type Score = ReturnType<typeof snapshot>
 export const useGameUI = create<{

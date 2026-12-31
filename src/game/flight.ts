@@ -1,9 +1,10 @@
 import { Vector3 as V } from 'three'
 import type { Collision } from './bat'
-import { collideFoulWall, fenceRadius, wallHeight, seatHeight } from './boundary'
+import { field } from './fielding'
+import { bleacherHeight, collideFoulWall, fenceRadius, wallHeight, seatHeight } from './boundary'
 
-// Home runs stay visible up to just in front of the crowd backdrop.
-const backdrop = 153
+// Home runs that leave the park stay visible for a moment behind the bleachers.
+const outside = 160
 
 export function simulateFlight(contact: V, hit: Collision) {
   const velocity = hit.velocity.clone()
@@ -14,13 +15,15 @@ export function simulateFlight(contact: V, hit: Collision) {
   const tip = foul && velocity.z > 0 && speed < 24
   const prev = new V()
   let cleared = false,
-    homer = false
+    homer = false,
+    seen = true
   const p = contact.clone(),
     origin = p.clone(),
     path = [p.clone()]
   const dt = 1 / 120
   let carry = 0,
-    landed = -1
+    landed = -1,
+    airborne = Infinity
   // SI units, quadratic drag and backspin lift perpendicular to velocity.
   const spin = new V(-Math.cos(azimuth), 0, -Math.sin(azimuth))
   for (let i = 1; i <= 1440; i++) {
@@ -47,15 +50,19 @@ export function simulateFlight(contact: V, hit: Collision) {
         if (foul) cleared = true
         else homer = true
       } else {
+        airborne = Math.min(airborne, i)
         const normal = new V(p.x, 0, p.z).normalize()
         if (velocity.dot(normal) > 0) velocity.reflect(normal).multiplyScalar(0.5)
         p.addScaledVector(normal, fence - radius)
       }
     }
     if (homer) {
-      // Carry is measured to the ground even when the crowd hides the landing.
-      p.y = Math.max(0.065, p.y)
-      if (radius < backdrop) path.push(p.clone())
+      // The ball stops in the seats, but carry is still projected to the ground.
+      if (seen) {
+        const floor = bleacherHeight(radius) + 0.065
+        path.push(new V(p.x, Math.max(floor, p.y), p.z))
+        seen = p.y > floor && radius < outside
+      }
       if (p.y > 0.065) continue
       carry = Math.hypot(p.x - origin.x, p.z - origin.z)
       break
@@ -63,6 +70,7 @@ export function simulateFlight(contact: V, hit: Collision) {
     if (p.y <= 0.065) {
       if (landed < 0) {
         landed = i
+        airborne = Math.min(airborne, i)
         carry = Math.hypot(p.x - origin.x, p.z - origin.z)
       }
       p.y = 0.065
@@ -72,7 +80,8 @@ export function simulateFlight(contact: V, hit: Collision) {
       velocity.z *= loss
     }
     path.push(p.clone())
-    if (landed >= 0 && i - landed > 150) break
+    // Fair balls keep rolling until somebody fields them.
+    if (foul && landed >= 0 && i - landed > 150) break
   }
   const side = azimuth < -0.16 ? '좌측' : azimuth > 0.16 ? '우측' : '중앙'
   const kind = foul
@@ -87,10 +96,17 @@ export function simulateFlight(contact: V, hit: Collision) {
           ? '라인드라이브'
           : '뜬공'
 
-  return { speed, angle, azimuth, side, kind, carry, path, dt, location: hit.location }
+  const play = foul || homer ? undefined : field(path, dt, airborne, angle < 25)
+  // The ball stays with the fielder.
+  if (play) path.length = play.index + 1
+  return { speed, angle, azimuth, side, kind, carry, path, dt, play, location: hit.location }
 }
 export type Flight = ReturnType<typeof simulateFlight>
 export const playback = 1.25
+// Seconds on screen until the ball is fielded or lands for good.
+export function playTime(f: Flight) {
+  return ((f.path.length - 1) * f.dt) / playback
+}
 export function flightTime(f: Flight) {
-  return Math.max(2.6, (f.path.length * f.dt) / playback + 0.4)
+  return Math.max(2.6, playTime(f) + 1.3)
 }

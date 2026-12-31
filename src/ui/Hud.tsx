@@ -4,7 +4,7 @@ import { motion, MotionConfig } from 'motion/react'
 import { Lobby } from './Lobby'
 import { Pause, Crosshair, Volume2, VolumeX } from 'lucide-react'
 import { swings } from '../game/judge'
-import { useGameUI, type Score } from './store'
+import { average, useGameUI, type Score } from './store'
 
 function Scoreboard({ score: s }: { score: Score }) {
   return (
@@ -29,7 +29,13 @@ function Scoreboard({ score: s }: { score: Score }) {
           투구<b id="count">{s.total}</b>
         </span>
         <span>
-          컨택<b id="hits">{s.hits}</b>
+          안타
+          <b id="hits">
+            {s.hits}/{s.atBats}
+          </b>
+        </span>
+        <span>
+          타율<b id="average">{average(s)}</b>
         </span>
         <span>
           정타<b id="perfect">{s.perfect}</b>
@@ -51,10 +57,12 @@ function Message({ score: s }: { score: Score }) {
     detail = ''
   const f = s.metrics
   if (s.stage === 'windup') title = '투구 준비'
-  else if (s.stage === 'analysis') {
+  else if (s.stage === 'analysis' || s.stage === 'flight') {
     if (f) {
       title =
-        (s.perfectPerfect ? '퍼펙트-퍼펙트! · ' : s.best ? '정타! · ' : '') + f.side + ' ' + s.result
+        (s.perfectPerfect ? '퍼펙트-퍼펙트! · ' : s.best ? '정타! · ' : '') +
+        (s.result.includes('아웃') ? '' : f.side + ' ') +
+        s.result
       detail =
         Math.round(f.speed * 3.6) +
         ' km/h · ' +
@@ -86,8 +94,7 @@ function Analysis({ score: s }: { score: Score }) {
     <div id="analysis" className={s.best ? 'perfect' : !f ? 'taken' : 'contact'}>
       <div>
         <b id="verdict">
-          {s.best ? '정타 · ' : ''}
-          {f ? f.side + ' ' : ''}
+          {s.best && !s.result.includes('아웃') ? '정타 · ' : ''}
           {s.result}
         </b>
         <small id="pitchInfo">
@@ -181,7 +188,7 @@ function Hud({ start, pause }: Actions) {
     <MotionConfig reducedMotion="user">
       <div className={(touch ? 'touch ' : '') + (playing ? 'playing' : 'idle')}>
         {playing ? <Scoreboard score={score} /> : <Lobby touch={touch} start={start} />}
-        {score.stage === 'analysis' && <Analysis score={score} />}
+        {(score.stage === 'analysis' || score.stage === 'flight') && <Analysis score={score} />}
         {playing && <Message score={score} />}
         <footer>클릭·Space 스윙　/　Q 컨택　/　E·우클릭 파워</footer>
         <aside>
