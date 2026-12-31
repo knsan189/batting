@@ -69,6 +69,7 @@ export const defaults = {
   hand: 0,
   bats: 0,
   level: 1,
+  camera: 0,
   balls: 30,
   picks: types.map((_, i) => i),
   zones: Array.from({ length: 9 }, (_, i) => i),

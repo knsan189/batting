@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { defaults, hands, levels, profiles, sides, types, type Options } from '../game/practice'
+import { cameras } from '../render/cameras'
 import type { Session } from '../game/session'
 
 const key = 'nightbat.practice.v1'
@@ -33,6 +34,7 @@ function readOptions(): Options {
         ...saved,
         hand: hands[saved.hand] ? saved.hand : defaults.hand,
         bats: sides[saved.bats] ? saved.bats : defaults.bats,
+        camera: cameras[saved.camera] ? saved.camera : defaults.camera,
       }
   } catch {
     /* Private browsing can disable local storage. */

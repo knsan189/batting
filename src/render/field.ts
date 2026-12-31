@@ -11,6 +11,7 @@ const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(50, 1, 0.02, 500)
 import { swingGroup } from './bat'
 import { ball, ballRadius } from './ball'
+import { cameras } from './cameras'
 scene.add(swingGroup)
 const renderer = new T.WebGLRenderer({ canvas: document.querySelector('#park')!, antialias: true })
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
@@ -63,36 +64,38 @@ const dimmed = new T.Color(0x747a9c)
 export function dimPitcher(amount: number) {
   pitcher.material.color.lerpColors(lit, dimmed, amount)
 }
-// Distance of the batting camera behind the plate. Close up, perspective holds every pitch above the
-// zone until the last moment. From further back with a longer lens, high and low pitches separate
-// earlier. The camera that follows the ball uses the wide lens of a 3 m distance.
-// Portrait screens are narrow, so they stay closer to keep the pitcher from filling the view.
-const distance = { landscape: 6, portrait: 4 }
-let back = distance.landscape
+// The camera that follows the ball uses the wide lens of a 3 m distance.
 const wide = 3
-let focal = 1
+let back = 6
 let horizon = 0.37
-function setLens(length: number, height: number) {
+let focal = 1
+let screen = { width: 1, height: 1, centerY: 0 }
+// Pixels per metre at the plate.
+let plateScale = 1
+function setLens(length: number) {
   focal = length
-  camera.fov = (2 * Math.atan(height / (2 * focal)) * 180) / Math.PI
+  camera.fov = (2 * Math.atan(screen.height / (2 * focal)) * 180) / Math.PI
   camera.updateProjectionMatrix()
 }
-let screenHeight = 1
-let plateScale = 1
 export function fit(width: number, height: number, unit: number, centerY: number) {
   renderer.setSize(width, height, false)
-  // Pixels per metre at the plate.
   plateScale = unit / 0.28
-  screenHeight = height
+  screen = { width, height, centerY }
   camera.aspect = width / height
+}
+// `mirror` is -1 for a left-handed batter, who stands on the other side.
+export function setCamera(mode: number, mirror: number) {
+  const { landscape, portrait, side } = cameras[mode]
+  const { width, height, centerY } = screen
+  back = width > height ? landscape : portrait
+  horizon = width > height ? 0.31 : 0.37
   // Match the off-axis projection to the PCI center at the plate.
-  const landscape = width > height
-  back = landscape ? distance.landscape : distance.portrait
-  horizon = landscape ? 0.31 : 0.37
-  base.set(0, 0.95 + (centerY - horizon * height) / plateScale, back)
+  base.set(side * mirror, 0.95 + (centerY - horizon * height) / plateScale, back)
 }
 export function render(p?: T.Vector3, follow = 0, azimuth = 0, play?: Play, time = 0) {
-  setLens(plateScale * T.MathUtils.lerp(back, wide, follow), screenHeight)
+  setLens(plateScale * T.MathUtils.lerp(back, wide, follow))
+  camera.projectionMatrix.elements[8] =
+    ((-base.x * camera.projectionMatrix.elements[0]) / back) * (1 - follow)
   camera.projectionMatrix.elements[9] = (2 * horizon - 1) * (1 - follow)
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
   swingGroup.visible = follow < 0.32

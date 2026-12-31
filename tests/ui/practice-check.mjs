@@ -22,6 +22,7 @@ try {
   assert.equal(await p.inputValue('#level'), '1')
   await p.screenshot({ path: capture('options.png') })
   await p.selectOption('#profile', { index: 1 })
+  await p.selectOption('#camera', { index: 1 })
   await p.locator('#picks button[aria-pressed=true]').first().tap()
   await p.locator('#ratio').evaluate((e) => {
     e.value = 0
@@ -43,6 +44,7 @@ try {
   await p.tap('#pause')
   await p.tap('#setup')
   assert.equal(await p.inputValue('#ratio'), '0')
+  assert.equal(await p.inputValue('#camera'), '1')
   await p.setViewportSize({ width: 568, height: 320 })
   await p.locator('summary').tap()
   console.log(await p.innerText('#history'))

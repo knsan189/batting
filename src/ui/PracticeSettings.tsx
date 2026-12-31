@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Dialog } from '@base-ui/react/dialog'
 import { SlidersHorizontal, X } from 'lucide-react'
 import { defaults, hands, levels, profiles, sides, types } from '../game/practice'
+import { cameras } from '../render/cameras'
 import { useGameUI } from './store'
 
 const row = 'flex items-center justify-between gap-3'
@@ -122,6 +123,20 @@ export function PracticeSettings() {
                 {hands.map((name, i) => (
                   <option key={name} value={i}>
                     {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="col-span-2 sm:col-span-4">
+              타격 카메라
+              <select
+                id="camera"
+                value={draft.camera}
+                onChange={(e) => set({ ...draft, camera: +e.target.value })}
+              >
+                {cameras.map(({ name, hint }, i) => (
+                  <option key={name} value={i}>
+                    {name} · {hint}
                   </option>
                 ))}
               </select>

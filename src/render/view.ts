@@ -1,6 +1,6 @@
 import { Application, Graphics } from 'pixi.js'
 import { MathUtils } from 'three'
-import { render, project, fit, delivery, dimPitcher, pitchScreen } from './field'
+import { render, project, fit, delivery, dimPitcher, pitchScreen, setCamera } from './field'
 import { moveBat } from './bat'
 import { spinBall } from './ball'
 import { playback } from '../game/flight'
@@ -66,7 +66,8 @@ export function createView(app: Application) {
   resize()
   addEventListener('resize', resize)
 
-  function draw(game: Session, aim: Aim, now: number) {
+  function draw(game: Session, aim: Aim, now: number, mode: number) {
+    setCamera(mode, game.mirror)
     const elapsed = game.playing ? now - game.release : -Infinity
     const { x: px, y: py } = aim
     delivery(
