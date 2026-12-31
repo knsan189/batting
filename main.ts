@@ -37,7 +37,7 @@ async function boot() {
     aim,
     view.layout,
     () => game.playing,
-    () => game.hit(performance.now(), aim),
+    (type) => game.hit(performance.now(), aim, type),
     (touch) => useGameUI.setState({ touch }),
   )
 

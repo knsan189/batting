@@ -1,0 +1,63 @@
+import type { Aim } from './session'
+
+export type Tier = 'perfect' | 'good' | 'weak' | 'miss'
+export type Grade = { tier: Tier; label: string }
+
+// PCI size, timing window and exit speed relative to a normal swing.
+export const swings = {
+  normal: { name: '일반', pci: 1, window: 1, power: 1 },
+  contact: { name: '컨택', pci: 1.25, window: 1.25, power: 0.88 },
+  power: { name: '파워', pci: 0.75, window: 0.8, power: 1.1 },
+}
+export type SwingType = keyof typeof swings
+
+// Milliseconds of timing error for an 800 ms pitch. Faster pitches leave narrower windows.
+// Beyond "good", even a well-aimed ball rarely stays fair.
+const timingLimits = { perfect: 12, good: 30, weak: 60 }
+export function gradeTiming(ms: number, duration: number, window = 1): Grade {
+  const error = Math.abs(ms) / ((duration / 800) ** 0.4 * window)
+  if (error <= timingLimits.perfect) return { tier: 'perfect', label: '완벽' }
+  if (error <= timingLimits.good) return { tier: 'good', label: '좋음' }
+  const side = ms < 0 ? '빠름' : '늦음'
+  return error <= timingLimits.weak
+    ? { tier: 'weak', label: side }
+    : { tier: 'miss', label: '매우 ' + side }
+}
+
+// Move the swing towards the ideal moment for a wide window and away from it for a narrow one.
+export function timingCorrection(ms: number, window: number) {
+  return -Math.max(-60, Math.min(60, ms)) * (1 - 1 / window)
+}
+
+// Inside pitches are met out in front and outside pitches deeper, for a right-handed batter.
+export function idealShift(tx: number) {
+  return 12 * Math.max(-1, Math.min(1, tx))
+}
+
+// Half-extents of the drawn PCI in zone units.
+const pci = { x: 0.72, y: 0.36 }
+// 0 at the center of the PCI and 1 on its edge.
+function pciDistance(aim: Aim, ball: Aim, size: number) {
+  return (((aim.x - ball.x) / pci.x) ** 4 + ((aim.y - ball.y) / pci.y) ** 4) ** 0.25 / size
+}
+export function gradePci(aim: Aim, ball: Aim, size = 1): Grade {
+  const distance = pciDistance(aim, ball, size)
+  if (distance <= 0.3) return { tier: 'perfect', label: '완벽' }
+  if (distance <= 0.65) return { tier: 'good', label: '좋음' }
+  if (distance <= 1) return { tier: 'weak', label: '약함' }
+  return { tier: 'miss', label: '벗어남' }
+}
+
+// The bat is far thinner than the PCI. Pull the swing towards a ball inside the PCI so that
+// its center is forgiving and its edge still makes weak contact. Help fades out just beyond it.
+export function assist(aim: Aim, ball: Aim, size = 1): Aim {
+  const distance = pciDistance(aim, ball, size)
+  const help = Math.min(1, Math.max(0, (1.35 - distance) / 0.35))
+  // The remaining error at the edge is the same for every PCI size.
+  const side = 1 - 0.6 / size
+  const lift = 1 - (0.36 - 0.24 * Math.max(0, 1 - distance)) / size
+  return {
+    x: ball.x + (aim.x - ball.x) * (1 - side * help),
+    y: ball.y + (aim.y - ball.y) * (1 - lift * help),
+  }
+}

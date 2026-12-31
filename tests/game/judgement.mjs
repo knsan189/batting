@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 const bundle = await build({
   stdin: {
     contents: `export { Session } from './session'
+      export { gradeTiming, idealShift } from './judge'
       export { simulateFlight } from './flight'
       export { Vector3 } from 'three'`,
     resolveDir: fileURLToPath(new URL('../../src/game/', import.meta.url)),
@@ -14,7 +15,7 @@ const bundle = await build({
   write: false,
   format: 'esm',
 })
-const { Session, simulateFlight, Vector3 } = await import(
+const { Session, gradeTiming, idealShift, simulateFlight, Vector3 } = await import(
   'data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64')
 )
 
@@ -47,11 +48,11 @@ assert.equal(launch(48, 30, 55).kind, '파울')
 let seed = 83
 Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
 const options = { profile: 0, level: 1, balls: 0, picks: [0, 3, 4, 7], zones: [0, 2, 4, 6, 8] }
-function swing(ms, dx, dy) {
+function swing(ms, dx, dy, type) {
   const game = new Session()
   game.start(0, options)
   const { duration, tx, ty } = game.current
-  game.hit(game.release + duration - 90 + ms, { x: tx + dx, y: ty + dy })
+  game.hit(game.release + duration - 90 + idealShift(tx) + ms, { x: tx + dx, y: ty + dy }, type)
   return game
 }
 for (let i = 0; i < 1000; i++) {
@@ -64,9 +65,46 @@ for (let i = 0; i < 1000; i++) {
   ])
     assert(swing(0, dx, dy).flight, `missed at ${dx}, ${dy}`)
   for (const dy of [0.55, -0.55]) assert(!swing(0, 0, dy).flight)
+  // Timing and placement are graded separately. Both perfect always puts the ball in play.
+  const perfect = swing(0, 0, 0)
+  assert(perfect.perfectPerfect && perfect.timing === 0)
+  assert.notEqual(perfect.flight.kind, '파울')
+  const late = swing(45, 0, 0)
+  assert.equal(late.grades.timing.label, '늦음')
+  assert.equal(late.grades.pci.tier, 'perfect')
+  assert(!late.perfectPerfect)
+  const off = swing(0, 0, 0.55)
+  assert.equal(off.grades.timing.tier, 'perfect')
+  assert.equal(off.grades.pci.tier, 'miss')
   // Home runs always count as squared up. Otherwise the launch angle has to be playable.
   assert(swing(0, 0, 0).best)
   const { best, flight } = swing(Math.random() * 60 - 30, 0, Math.random() * 0.7 - 0.35)
   if (best && flight.kind !== '홈런') assert(flight.angle >= 5 && flight.angle <= 40)
 }
+// Contact swings trade exit speed for a larger PCI and timing window. Power swings do the opposite.
+const totals = {}
+for (const type of ['contact', 'normal', 'power']) {
+  const total = (totals[type] = { hits: 0, homers: 0, speed: 0 })
+  for (let i = 0; i < 1500; i++) {
+    const random = (range) => (Math.random() * 2 - 1) * range
+    const { flight } = swing(random(45), random(0.5), random(0.3), type)
+    if (!flight) continue
+    total.hits++
+    total.speed += flight.speed
+    if (flight.kind === '홈런') total.homers++
+  }
+  total.speed /= total.hits
+}
+const { contact, normal, power } = totals
+assert(contact.hits > normal.hits && normal.hits > power.hits)
+assert(contact.speed < normal.speed && normal.speed < power.speed)
+assert(contact.homers < normal.homers && normal.homers < power.homers)
+assert.equal(swing(35, 0, 0, 'contact').grades.timing.tier, 'good')
+assert.equal(swing(28, 0, 0, 'power').grades.timing.tier, 'weak')
+
+// Inside pitches are met earlier, and faster pitches leave narrower windows.
+assert(idealShift(-1) < 0 && idealShift(1) > 0)
+assert.equal(gradeTiming(28, 800).tier, 'good')
+assert.equal(gradeTiming(28, 420).tier, 'weak')
+assert.equal(gradeTiming(-90, 800).label, '매우 빠름')
 console.log('Home runs, PCI contact and squared-up calls passed')

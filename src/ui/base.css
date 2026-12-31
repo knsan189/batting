@@ -56,13 +56,15 @@ body {
     visibility: hidden;
   }
 }
-#timing[data-grade='정확'] {
+#analysis #where[data-grade='perfect'],
+#analysis [data-grade='perfect'] {
   color: #d3ff58;
 }
-#timing[data-grade='좋음'] {
+#analysis [data-grade='good'] {
   color: #87edcc;
 }
-#timing:is([data-grade='빠름'], [data-grade='늦음']) {
+#analysis [data-grade='weak'],
+#analysis [data-grade='miss'] {
   color: #ffac79;
 }
 #meter {

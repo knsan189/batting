@@ -1,12 +1,15 @@
+import type { SwingType } from '../game/judge'
 import type { Aim } from '../game/session'
+
+// Physical key codes, so they also work with the Korean input method.
+const keys: Record<string, SwingType> = { Space: 'normal', KeyQ: 'contact', KeyE: 'power' }
 export function bindControls(
   aim: Aim,
   layout: () => { x: number; y: number; u: number },
   playing: () => boolean,
-  hit: () => void,
+  hit: (type: SwingType) => void,
   mode: (touch: boolean) => void,
 ) {
-  const swing = document.querySelector('#swing')!
   const clamp = (v: number) => Math.max(-1, Math.min(1, v))
   let touch = navigator.maxTouchPoints > 0,
     id = -1,
@@ -52,15 +55,17 @@ export function bindControls(
   addEventListener('pointerdown', (e) => {
     if (document.querySelector('[role=dialog]')) return
     if (e.pointerType !== 'mouse' && !touch) mode((touch = true))
-    if ((e.target as Element).closest('#swing') === swing) {
+    const button = (e.target as Element).closest<HTMLElement>('[data-swing]')
+    if (button) {
       e.preventDefault()
-      hit()
+      hit(button.dataset.swing as SwingType)
       return
     }
     if ((e.target as HTMLElement).closest('button')) return
     if (e.pointerType === 'mouse') {
       move(e)
-      if (e.button === 0) hit()
+      if (e.button === 0) hit('normal')
+      else if (e.button === 2) hit('power')
     } else if (e.clientX < layout().x && id === -1 && playing()) {
       id = e.pointerId
       ox = e.clientX
@@ -79,10 +84,15 @@ export function bindControls(
     addEventListener(name, (e) => {
       if (e.pointerId === id) releaseStick()
     })
+  // The right button swings for power.
+  addEventListener('contextmenu', (e) => {
+    if (playing()) e.preventDefault()
+  })
   addEventListener('keydown', (e) => {
-    if (e.code === 'Space' && !document.querySelector('[role=dialog]') && playing()) {
+    const type = e.ctrlKey || e.metaKey || e.altKey ? undefined : keys[e.code]
+    if (type && !document.querySelector('[role=dialog]') && playing()) {
       e.preventDefault()
-      if (!e.repeat) hit()
+      if (!e.repeat) hit(type)
     }
   })
 

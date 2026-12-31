@@ -384,6 +384,7 @@ footer {
 .touch footer,
 .idle footer,
 aside,
+.swing-alt,
 #swing {
   display: none;
 }
@@ -445,6 +446,31 @@ aside,
     0 0 0 7px #0818389c;
 }
 .touch.playing #swing:active {
+  transform: scale(0.94);
+}
+/* Side by side above the main swing button. */
+.touch.playing .swing-alt {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  right: calc(var(--right) + 2vw);
+  bottom: calc(var(--bottom) + 4dvh + var(--pad) + 14px);
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #112446ed;
+  border: 2px solid #dce9ffc2;
+  color: white;
+  font-size: 13px;
+  font-weight: 800;
+}
+.touch.playing #contact {
+  right: calc(var(--right) + 2vw + 60px);
+}
+.touch.playing #power {
+  border-color: #ffac79;
+}
+.touch.playing .swing-alt:active {
   transform: scale(0.94);
 }
 @media (max-width: 540px) {

@@ -85,7 +85,7 @@ export function Lobby({ start, touch }: { start: () => void; touch: boolean }) {
           ) : (
             <>
               <MousePointer2 size={15} />
-              마우스로 조준 · 클릭 또는 Space로 스윙
+              마우스로 조준 · 클릭 스윙 · Q 컨택 · E 파워
             </>
           )}
         </div>

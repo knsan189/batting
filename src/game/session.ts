@@ -1,26 +1,21 @@
 import { Vector3 } from 'three'
 import { advance, choose, coordinates, type Options, type Pitch } from './practice'
 import { collide, swingPath } from './bat'
+import {
+  assist,
+  gradePci,
+  gradeTiming,
+  idealShift,
+  swings,
+  timingCorrection,
+  type Grade,
+  type SwingType,
+} from './judge'
 import { simulateFlight, flightTime, type Flight } from './flight'
 
 export type Aim = { x: number; y: number }
 const clamp = (v: number) => Math.min(1, Math.max(-1, v))
 const pitchEnd = 360
-
-// Timing error in milliseconds that still puts a well-aimed ball in play.
-export const goodTiming = 30
-// Half-extents of the drawn PCI in zone units.
-const pci = { x: 0.72, y: 0.36 }
-
-// The bat is far thinner than the PCI. Pull the swing towards a ball inside the PCI so that
-// its edge still makes weak contact, then fade the help out just beyond the edge.
-export function assist(aim: Aim, ball: Aim): Aim {
-  const dx = aim.x - ball.x,
-    dy = aim.y - ball.y
-  const edge = ((dx / pci.x) ** 4 + (dy / pci.y) ** 4) ** 0.25
-  const help = Math.min(1, Math.max(0, (1.35 - edge) / 0.35))
-  return { x: ball.x + dx * (1 - 0.4 * help), y: ball.y + dy * (1 - 0.64 * help) }
-}
 
 // All timestamps are milliseconds on the same monotonic clock supplied by the caller.
 export class Session {
@@ -40,6 +35,9 @@ export class Session {
   swing = swingPath(0, 0, 0, 90, 0)
   aim: Aim = { x: 0, y: 0 }
   timing: number | null = null
+  grades?: { timing: Grade; pci: Grade }
+  perfectPerfect = false
+  swingType: SwingType = 'normal'
   flight?: Flight
   private contactAt = Infinity
   result = ''
@@ -78,6 +76,9 @@ export class Session {
     this.flight = undefined
     this.result = ''
     this.timing = null
+    this.grades = undefined
+    this.perfectPerfect = false
+    this.swingType = 'normal'
     this.best = false
     this.swingAt = -Infinity
     this.contactAt = Infinity
@@ -111,30 +112,49 @@ export class Session {
     }
   }
 
-  hit(now: number, aim: Aim) {
+  hit(now: number, aim: Aim, type: SwingType = 'normal') {
     if (!this.current || this.result || now < this.release) return
-    const offset = now - this.plate
-    const ms = Math.round(offset + 90)
+    const { pci, window, power } = swings[type]
+    const pressed = now - this.plate
+    const { tx, ty, duration } = this.current
+    const shift = idealShift(tx)
+    const ms = Math.round(pressed + 90 - shift)
+    const correction = timingCorrection(ms, window)
+    const offset = pressed + correction
+    const error = ms + correction
     this.aim = { ...aim }
     this.timing = ms
-    this.swingAt = now
-    const { x, y } = assist(aim, { x: this.current.tx, y: this.current.ty })
-    this.swing = swingPath(x, y, clamp(ms / 96) * 1.12, 90 - 54 * clamp(ms / 85), 0)
+    this.swingType = type
+    this.swingAt = now + correction
+    const target = { x: tx, y: ty }
+    this.grades = { timing: gradeTiming(ms, duration, window), pci: gradePci(aim, target, pci) }
+    const { x, y } = assist(aim, target, pci)
+    // Meet the ball where it is at the ideal moment. The aim refers to the plate.
+    const drift = this.point(shift).sub(this.point(0)).divideScalar(0.28)
+    this.swing = swingPath(
+      x + drift.x,
+      y - drift.y,
+      clamp(error / 96) * 1.12,
+      90 - 54 * clamp(error / 85),
+      (17 * shift) / duration,
+    )
     const contact = collide(this.swing, offset, (t) => this.point(t))
     if (!contact) {
       this.record('헛스윙')
       return
     }
+    contact.velocity.multiplyScalar(power)
     this.flight = simulateFlight(this.point(contact.ms), contact)
     const { kind, speed, angle } = this.flight
     this.best =
       kind === '홈런' ||
       (contact.quality > 0.77 &&
-        Math.abs(ms) <= goodTiming &&
+        ['perfect', 'good'].includes(this.grades.timing.tier) &&
         speed > 37 &&
         angle >= 5 &&
         angle <= 40 &&
         -contact.velocity.z > speed * 0.7)
+    this.perfectPerfect = this.grades.timing.tier === 'perfect' && this.grades.pci.tier === 'perfect'
     this.contactAt = this.plate + contact.ms
     this.record(kind)
   }

@@ -2,6 +2,7 @@ import { Application, Graphics } from 'pixi.js'
 import { render, project, fit, delivery, pitchScreen } from './field'
 import { moveBat } from './bat'
 import { playback } from '../game/flight'
+import { swings } from '../game/judge'
 import type { Session, Aim } from '../game/session'
 
 export function createView(app: Application) {
@@ -9,22 +10,23 @@ export function createView(app: Application) {
   const hole = app.stage.addChild(new Graphics())
   const rim = app.stage.addChild(new Graphics())
   g.setMask({ mask: hole, inverse: true })
-  function drawPCI(a: number, b: number) {
+  function drawPCI(a: number, b: number, size: number) {
     const line = Math.min(3.4, Math.max(2.3, u * 0.043))
+    const r = u * size
     // Open the top and bottom along the incoming pitch's path.
     for (const side of [-1, 1]) {
-      const X = (d: number) => a + side * u * d
-      g.moveTo(X(0.52), b - 0.36 * u)
-        .bezierCurveTo(X(0.79), b - 0.21 * u, X(0.79), b + 0.21 * u, X(0.52), b + 0.36 * u)
+      const X = (d: number) => a + side * r * d
+      g.moveTo(X(0.52), b - 0.36 * r)
+        .bezierCurveTo(X(0.79), b - 0.21 * r, X(0.79), b + 0.21 * r, X(0.52), b + 0.36 * r)
         .stroke({ width: line * 0.55, color: 0xecffb5, alpha: 0.65, cap: 'round' })
-      const cy = b + side * u * 0.19
+      const cy = b + side * r * 0.19
       const d = line * 1.1
       g.poly([a - d, cy, a, cy - d, a + d, cy, a, cy + d])
         .fill(0xd3ff58)
         .stroke({ width: 1, color: 0x102118 })
       for (const dark of [true, false]) {
-        g.moveTo(X(0.23), b - 0.3 * u)
-          .bezierCurveTo(X(0.65), b - 0.23 * u, X(0.65), b + 0.23 * u, X(0.23), b + 0.3 * u)
+        g.moveTo(X(0.23), b - 0.3 * r)
+          .bezierCurveTo(X(0.65), b - 0.23 * r, X(0.65), b + 0.23 * r, X(0.23), b + 0.3 * r)
           .moveTo(X(0.54), b)
           .lineTo(X(0.4), b)
           .stroke({
@@ -126,7 +128,7 @@ export function createView(app: Application) {
     const missed = game.marker(now)
     const a = x + (missed ? game.aim.x : px) * u,
       b = y + (missed ? game.aim.y : py) * u
-    drawPCI(a, b)
+    drawPCI(a, b, swings[game.swingType].pci)
 
     revealPitch()
     if (missed) {

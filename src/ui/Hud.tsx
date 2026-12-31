@@ -3,8 +3,8 @@ import { flushSync } from 'react-dom'
 import { motion, MotionConfig } from 'motion/react'
 import { Lobby } from './Lobby'
 import { Pause, Crosshair, Volume2, VolumeX } from 'lucide-react'
+import { swings } from '../game/judge'
 import { useGameUI, type Score } from './store'
-import { goodTiming } from '../game/session'
 
 function Scoreboard({ score: s }: { score: Score }) {
   return (
@@ -38,12 +38,13 @@ function Scoreboard({ score: s }: { score: Score }) {
     </header>
   )
 }
-function timing(ms: number | null) {
-  return ms === null
-    ? '스윙 안 함'
-    : ms === 0
-      ? '타이밍 일치'
-      : Math.abs(ms) + ' ms ' + (ms < 0 ? '빠름' : '늦음')
+function timing({ timing: ms, grades }: Score) {
+  if (ms === null || !grades) return '스윙 안 함'
+  const { tier, label } = grades.timing
+  if (ms === 0) return label
+  // Weaker grades already name the side.
+  const side = tier === 'perfect' || tier === 'good' ? (ms < 0 ? ' 빠름' : ' 늦음') : ''
+  return label + ' · ' + Math.abs(ms) + ' ms' + side
 }
 function Message({ score: s }: { score: Score }) {
   let title = '',
@@ -52,7 +53,8 @@ function Message({ score: s }: { score: Score }) {
   if (s.stage === 'windup') title = '투구 준비'
   else if (s.stage === 'analysis') {
     if (f) {
-      title = (s.best ? '정타! · ' : '') + f.side + ' ' + s.result
+      title =
+        (s.perfectPerfect ? '퍼펙트-퍼펙트! · ' : s.best ? '정타! · ' : '') + f.side + ' ' + s.result
       detail =
         Math.round(f.speed * 3.6) +
         ' km/h · ' +
@@ -64,9 +66,7 @@ function Message({ score: s }: { score: Score }) {
       title = s.result
       detail =
         s.current!.type.name +
-        (s.timing === null
-          ? ''
-          : ' · ' + (Math.abs(s.timing) <= goodTiming ? '좋은 타이밍' : timing(s.timing)))
+        (s.grades ? ' · 타이밍 ' + s.grades.timing.label + ' · PCI ' + s.grades.pci.label : '')
     }
   }
   return (
@@ -82,17 +82,6 @@ function Analysis({ score: s }: { score: Score }) {
   const pitch = s.current!,
     f = s.metrics,
     ms = s.timing
-  const error = Math.abs(ms ?? 0)
-  const grade =
-    ms === null
-      ? undefined
-      : error <= 12
-        ? '정확'
-        : error <= goodTiming
-          ? '좋음'
-          : ms < 0
-            ? '빠름'
-            : '늦음'
   return (
     <div id="analysis" className={s.best ? 'perfect' : !f ? 'taken' : 'contact'}>
       <div>
@@ -113,7 +102,15 @@ function Analysis({ score: s }: { score: Score }) {
         />
         <path
           id="aim"
-          transform={'translate(' + (60 + s.aim.x * 26) + ' ' + (60 + s.aim.y * 26) + ')'}
+          transform={
+            'translate(' +
+            (60 + s.aim.x * 26) +
+            ' ' +
+            (60 + s.aim.y * 26) +
+            ') scale(' +
+            swings[s.swingType].pci +
+            ')'
+          }
           d="M-6 -8 C-17 -6 -17 6 -6 8 M6 -8 C17 -6 17 6 6 8 M-14 0H-10 M14 0H10"
           fill="none"
           stroke="#d3ff58"
@@ -131,7 +128,10 @@ function Analysis({ score: s }: { score: Score }) {
         />
       </svg>
       <article>
-        <b id="where">{ms === null ? '지켜봄' : (f?.location ?? '접촉 없음')}</b>
+        <b id="where" data-grade={s.perfectPerfect ? 'perfect' : undefined}>
+          {s.perfectPerfect ? '퍼펙트-퍼펙트' : ms === null ? '지켜봄' : (f?.location ?? '접촉 없음')}
+          {s.swingType !== 'normal' && ' · ' + swings[s.swingType].name}
+        </b>
         <div>
           <small>타구속도</small>
           <output id="exit">{f ? Math.round(f.speed * 3.6) + ' km/h' : '—'}</output>
@@ -147,11 +147,16 @@ function Analysis({ score: s }: { score: Score }) {
       </article>
       <div className="clear-both">
         <small>
-          <b>○ PCI</b>　<i className="text-[#ff795d]">● 공</i>
+          <b>○ PCI</b>{' '}
+          {s.grades && (
+            <b id="pciGrade" data-grade={s.grades.pci.tier}>
+              {s.grades.pci.label}
+            </b>
+          )}
+          <i className="ml-2 text-[#ff795d]">● 공</i>
         </small>
-        <output id="timing" data-grade={grade}>
-          {ms !== null && error <= goodTiming ? grade + ' · ' : ''}
-          {timing(ms)}
+        <output id="timing" data-grade={s.grades?.timing.tier}>
+          {timing(s)}
         </output>
       </div>
       <div id="meter" hidden={ms === null}>
@@ -178,7 +183,7 @@ function Hud({ start, pause }: Actions) {
         {playing ? <Scoreboard score={score} /> : <Lobby touch={touch} start={start} />}
         {score.stage === 'analysis' && <Analysis score={score} />}
         {playing && <Message score={score} />}
-        <footer>마우스 이동 · PCI　 /　 클릭 또는 Space · 스윙</footer>
+        <footer>클릭·Space 스윙　/　Q 컨택　/　E·우클릭 파워</footer>
         <aside>
           <Crosshair size={24} />
           <span>PCI</span>
@@ -189,7 +194,12 @@ function Hud({ start, pause }: Actions) {
         <button id="sound" aria-label="소리" aria-pressed={sound} onClick={toggleSound}>
           {sound ? <Volume2 size={20} /> : <VolumeX size={20} />}
         </button>
-        <button id="swing" hidden={!playing}>
+        {(['contact', 'power'] as const).map((type) => (
+          <button key={type} id={type} className="swing-alt" data-swing={type} hidden={!playing}>
+            {swings[type].name}
+          </button>
+        ))}
+        <button id="swing" data-swing="normal" hidden={!playing}>
           <svg width="34" height="31" viewBox="0 0 36 32" aria-hidden="true">
             <path
               fill="currentColor"
