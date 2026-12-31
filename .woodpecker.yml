@@ -1,23 +1,17 @@
-clone:
-  git:
-    image: woodpeckerci/plugin-git
-    volumes:
-      - /home/jin/Projects/batting:/app
-      - /home/jin/.ssh:/root/.ssh:ro
-    commands:
-      - cd /app
-      - git config --system --add safe.directory /app
-      - git pull
+when:
+  - event: push
+    branch: main
 
 steps:
   - name: build
     image: node:lts
-    volumes:
-      - /home/jin/Projects/batting:/app
     commands:
-      - cd /app
       - npm ci
       - npm run build
-    when:
-      event:
-        - push
+
+  - name: deploy
+    image: alpine
+    volumes:
+      - /home/jin/Projects/batting/dist:/deploy
+    commands:
+      - cp -r dist/. /deploy/
