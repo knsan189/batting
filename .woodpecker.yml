@@ -2,20 +2,20 @@ clone:
   git:
     image: woodpeckerci/plugin-git
     volumes:
-      - /home/jin/Projects/batting:/repo
+      - /home/jin/Projects/batting:/app
       - /home/jin/.ssh:/root/.ssh:ro
     commands:
-      - cd /repo
-      - git config --system --add safe.directory /repo
+      - cd /app
+      - git config --system --add safe.directory /app
       - git pull
 
 steps:
   - name: build
     image: node:lts
     volumes:
-      - /home/jin/Projects/batting:/repo
+      - /home/jin/Projects/batting:/app
     commands:
-      - cd /repo
+      - cd /app
       - npm ci
       - npm run build
     when:
