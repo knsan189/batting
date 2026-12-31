@@ -137,7 +137,7 @@ export function render(p?: T.Vector3, follow = 0, azimuth = 0, play?: Play, time
     shadow.scale.setScalar(0.58 + 0.42 * follow)
     shadow.position.set(p.x, 0.034, p.z)
   }
-  moveFielders(camera.position, follow >= 0.55, play, time)
+  moveFielders(camera.position, follow >= 0.55, play, time, azimuth)
   // The sky has no parallax.
   sky.position.copy(camera.position)
   sparkle(performance.now())

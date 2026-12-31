@@ -1,13 +1,9 @@
 import * as T from 'three'
 import { bases, fielders, firstBase, runStart, type Play } from '../game/fielding'
-import { catchSheet, mirrorPitcher, runnerTexture } from './textures'
+import { runnerTexture } from './textures'
+import { fielderPoses, runProgress } from './fielderMotion'
 
 const { smoothstep } = T.MathUtils
-// Row of the soles in each 512 px cell of the pitcher sheet.
-const soles = [479, 479, 479, 476, 474, 474]
-// Height and sideways offset of the raised glove, in metres at scale 3.2.
-const glove = { height: 1.78, side: 0.6 }
-
 export function addFielders(
   scene: T.Scene,
   url: string,
@@ -15,26 +11,8 @@ export function addFielders(
   blob: (radius: number, opacity: number) => T.Mesh,
 ) {
   const material = () => new T.SpriteMaterial({ alphaTest: 0.15 })
-  const poses = Array.from({ length: 6 }, material)
-  const [catching, stride, aiming, throwing, following, ready] = poses
-  const otherStride = material()
-  const reaching = material()
-  new T.TextureLoader().load(url, (sheet) => {
-    const cell = (map: T.Texture, i: number) => {
-      const texture = map.clone()
-      texture.colorSpace = T.SRGBColorSpace
-      texture.repeat.set(1 / 3, 1 / 2)
-      texture.offset.set((i % 3) / 3, i < 3 ? 0.5 : 0)
-      texture.needsUpdate = true
-      return texture
-    }
-    // The mirrored sheet gives the other leg and puts the raised glove on the left hand.
-    const mirrored = mirrorPitcher(catchSheet(sheet.image))
-    for (const [i, pose] of poses.entries()) pose.map = cell(sheet, i)
-    otherStride.map = cell(mirrored, 1)
-    reaching.map = cell(mirrored, 3)
-    for (const m of [...poses, otherStride, reaching]) m.needsUpdate = true
-  })
+  const { ready, catching, aiming, throwing, following, tracking, lifting, reaching, stride } =
+    fielderPoses(url)
   const strides = [0, 1].map((leg) => {
     const m = material()
     m.map = runnerTexture(leg === 1)
@@ -55,7 +33,7 @@ export function addFielders(
     }
     return { sprite, place }
   }
-  const team = fielders.map((f) => ({ ...f, ...actor(ready) }))
+  const team = fielders.map((f) => ({ ...f, ...actor(ready.material) }))
   const runner = actor(strides[0])
   runner.sprite.center.set(0.5, 0)
   runner.sprite.scale.setScalar(scale * 0.84)
@@ -85,8 +63,10 @@ export function addFielders(
   }
 
   // `time` is in simulated seconds after contact. The pitcher has his own sprite until then.
-  return (camera: T.Vector3, active: boolean, play?: Play, time = 0) => {
+  return (camera: T.Vector3, active: boolean, play?: Play, time = 0, azimuth = 0) => {
     moveRunner(camera, active, play, time)
+    const rightX = Math.cos(azimuth)
+    const rightZ = Math.sin(azimuth)
     for (const [i, { sprite, place, x, z, react, speed }] of team.entries()) {
       const has = play?.fielder === i
       const relay = play?.relay
@@ -95,29 +75,42 @@ export function addFielders(
       let px = x
       let pz = z
       let height = 0
-      let moving = false
       function run(toX: number, toZ: number, start: number, end: number) {
-        const f = Math.min(1, Math.max(0, (time - start) / Math.max(0.01, end - start)))
-        px += (toX - px) * f
-        pz += (toZ - pz) * f
-        moving ||= f > 0 && f < 1
+        const dx = toX - px
+        const dz = toZ - pz
+        const distance = Math.hypot(dx, dz)
+        const f = runProgress(time - start, end - start)
+        px += dx * f
+        pz += dz * f
+        if (f > 0 && f < 1 && distance > 0.1) {
+          const steps = (distance * f) / 1.65
+          pose = stride((dx * rightX + dz * rightZ) / distance, steps)
+          height = 0.075 * Math.cos(steps * Math.PI) ** 2 * smoothstep(distance * (1 - f), 0, 0.5)
+        }
       }
       const byBag = { x: firstBase.x - 0.5, z: firstBase.z - 0.4 }
       if (has) {
         const overhead = play.y > 1.4
-        // Stand so that the glove, not the cap, meets the ball.
-        const toX = play.x - (overhead ? glove.side : 0)
-        const toZ = play.z - 0.3
-        const arrival = Math.min(play.time, react + Math.hypot(toX - x, toZ - z) / speed)
-        run(toX, toZ, react, arrival)
+        const high = play.y > 2
+        // The glove pocket sits to screen right of the feet in the two raised poses.
+        const side = overhead ? ((high ? 96 : 111) * scale) / 512 : 0
+        const toX = play.x - side * rightX
+        const toZ = play.z - side * rightZ - (overhead ? 0 : 0.3)
+        const travel = Math.hypot(toX - x, toZ - z) / speed
+        const arrival = Math.min(play.time, react + travel + Math.min(0.18, travel / 2))
+        run(toX, toZ, Math.min(react, arrival - 0.12), arrival)
         const since = time - play.time
-        if (overhead && since > -0.5 && since < 0.75) {
-          pose = reaching
-          moving = false
-          const jump = Math.max(0, play.y - glove.height)
-          height = jump * Math.max(0, 1 - (since / 0.28) ** 2)
-          // Give with the catch.
-          if (since > 0) height -= 0.1 * Math.sin(Math.min(1, since / 0.3) * Math.PI)
+        if (overhead) {
+          if (time >= arrival) pose = tracking
+          const lift = Math.max(-0.36, arrival - play.time - 0.11)
+          if (since >= lift && since < 0.38) {
+            pose = high && since >= Math.max(-0.1, lift + 0.045) && since < 0.16 ? reaching : lifting
+            const pocket = ((high ? 362 : 278) * scale) / 512
+            const jump = Math.max(0, play.y - pocket - 0.024)
+            const takeoff = Math.min(0.19, -lift)
+            height = jump * Math.max(0, 1 - (since / (since < 0 ? takeoff : 0.19)) ** 2)
+          }
+          if (since >= 0.65) pose = catching
         } else if (since >= 0) {
           pose = catching
           if (relay?.unassisted) run(byBag.x, byBag.z, relay.release, relay.arrive)
@@ -136,16 +129,12 @@ export function addFielders(
           }
         }
       } else if (covers) {
-        run(byBag.x, byBag.z, react, react + Math.hypot(byBag.x - x, byBag.z - z) / speed)
-        if (time > relay.arrive - 0.4) pose = catching
+        const arrival = react + Math.hypot(byBag.x - x, byBag.z - z) / speed
+        run(byBag.x, byBag.z, react, arrival)
+        if (time >= arrival && time > relay.arrive - 0.4) pose = catching
       }
-      if (moving) {
-        pose = Math.floor(time * 7) % 2 ? stride : otherStride
-        height += Math.abs(Math.sin(time * 7 * Math.PI)) * 0.14
-      }
-      sprite.material = pose
-      const sole = pose === reaching ? soles[3] : (soles[poses.indexOf(pose)] ?? soles[1])
-      sprite.center.set(0.5, 1 - sole / 512)
+      sprite.material = pose.material
+      sprite.center.copy(pose.center)
       place(px, height, pz, camera, i > 0 || active)
     }
   }
