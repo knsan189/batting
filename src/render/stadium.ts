@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { mound, moundHeight } from './mound'
 import { bleachers, fenceRadius, pole, wallHeight } from '../game/boundary'
 import {
   chalkTexture,
@@ -40,7 +41,6 @@ export function addGround(scene: T.Scene) {
   const grass = flat(grassTexture())
   const dirt = flat(dirtTexture())
   const chalk = flat(chalkTexture(), { alphaTest: 0.5 })
-  const mound = flat(dirt.map!, { color: 0xffe2cc })
   const edge = flat(dirt.map!, { color: 0xb08c92 })
   function add(geometry: T.BufferGeometry, material: T.Material, x: number, z: number, angle = 0) {
     const mesh = new T.Mesh(geometry, material)
@@ -61,10 +61,23 @@ export function addGround(scene: T.Scene) {
   disk(25, dirt, -25)
   slab(0, -19.4, 24, 24, grass, Math.PI / 4)
   disk(4.3, dirt, 0)
-  disk(2.85, edge, -18.44)
-  disk(2.7, mound, -18.44)
+  disk(mound.radius + 0.1, edge, mound.z)
+  // RingGeometry lies in XY until add() rotates it onto the field.
+  const hill = new T.RingGeometry(0, mound.radius, 96, 48)
+  const vertices = hill.attributes.position
+  const colors = new T.BufferAttribute(new Float32Array(vertices.count * 3), 3)
+  const tint = new T.Color()
+  const topColor = new T.Color(0xffe2cc)
+  for (let i = 0; i < vertices.count; i++) {
+    const height = moundHeight(vertices.getX(i), mound.z - vertices.getY(i))
+    vertices.setZ(i, height)
+    tint.set(0xab7770).lerp(topColor, height / mound.top)
+    colors.setXYZ(i, tint.r, tint.g, tint.b)
+  }
+  hill.setAttribute('color', colors)
+  add(hill, flat(dirt.map!, { vertexColors: true }), 0, mound.z)
   const white = new T.MeshBasicMaterial({ color: 0xfff6ee })
-  slab(0, -18.44, 0.61, 0.15, white)
+  add(new T.PlaneGeometry(0.6096, 0.1524).translate(0, 0, mound.top), white, 0, mound.rubber - 0.0762)
   for (const sign of [-1, 1]) {
     slab((sign * pole) / 2, -pole / 2, 0.09, fenceRadius, chalk, (-sign * Math.PI) / 4)
     slab(sign * 19.4, -19.4, 0.45, 0.45, white, Math.PI / 4)

@@ -7,6 +7,8 @@ export const focusCamera = {
   hint: '높은 공과 낮은 공을 일찍 구분해요',
   landscape: 11,
   portrait: 10,
+  portraitPitcherScale: 0.47,
+  portraitHorizon: 0.36,
   side: 0.52,
   portraitSide: 0.27,
   zoom: 1.08,

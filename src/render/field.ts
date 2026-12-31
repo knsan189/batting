@@ -2,7 +2,8 @@ import * as T from 'three'
 import { addFoulWalls } from './foulWalls'
 import { addGround, addOutfield, addSky } from './stadium'
 import { addPlayers } from './fielders'
-import { held, type Play } from '../game/fielding'
+import { fielders, held, type Play } from '../game/fielding'
+import { moundHeight } from './mound'
 import { constrainCamera } from '../game/boundary'
 export const V = T.Vector3
 const scene = new T.Scene(),
@@ -34,11 +35,14 @@ function blob(radius: number, opacity: number) {
 }
 const shadow = blob(0.105, 0.5)
 const base = new V()
+const releaseShift = new V()
+const landingHeight = moundHeight(0, fielders[0].z)
 const players = addPlayers(scene, blob)
 export const { delivery, dimPitcher } = players
 // The camera that follows the ball uses the wide lens of a 3 m distance.
 const wide = 3
 let back = 6
+let pitcherScale = 1
 let ballPerspective = 4
 let horizon = 0.37
 let focal = 1
@@ -65,10 +69,23 @@ export function setCamera(mode: number, mirror: number, leftPitcher: boolean) {
   horizon = focus ? focusCamera.horizon : width > height ? 0.31 : 0.37
   ballPerspective = focus ? focusCamera.ballPerspective : 4
   // In focus view, look past the throwing shoulder regardless of the batter's side.
-  const offset = focus && width <= height ? focusCamera.portraitSide : side
+  const portraitFocus = focus && width < height
+  if (portraitFocus) horizon = focusCamera.portraitHorizon
+  const offset = portraitFocus ? focusCamera.portraitSide : side
   const direction = focus ? (leftPitcher ? -1 : 1) : mirror
+  pitcherScale = portraitFocus ? focusCamera.portraitPitcherScale : 1
+  // Reframe the mound around the throwing hand. For a hand 17 m from the
+  // plate, moving the camera by back / 17 times the lost height keeps the
+  // release pixel fixed while the pitcher's feet stay on the dirt.
+  const correction = back / 17
+  releaseShift.set(0.62 * direction * (1 - pitcherScale), landingHeight - 1.8 * (1 - pitcherScale), 0)
+  horizon += (releaseShift.y * correction * plateScale) / height
   // Match the off-axis projection to the PCI center at the plate.
-  base.set(offset * direction, 0.95 + (centerY - horizon * height) / plateScale, back)
+  base.set(
+    offset * direction - releaseShift.x * correction,
+    0.95 + (centerY - horizon * height) / plateScale,
+    back,
+  )
 }
 // The long lens of the batting camera flattens the growth of an approaching ball. Size a pitch as if
 // it were seen from up close, and larger than life at the plate, so that it visibly comes nearer.
@@ -109,11 +126,16 @@ export function render(p?: T.Vector3, follow = 0, azimuth = 0, play?: Play, time
       camera.lookAt(look)
     }
     ball.position.copy(p)
+    // Cancel the mound framing on the pitch only. The screen path and the
+    // underlying simulation both stay unchanged, including at the plate.
+    if (!follow && p.z < 0) ball.position.addScaledVector(releaseShift, -p.z / 17)
     ball.scale.setScalar(T.MathUtils.lerp(pitchScale(p.z), flightScale(p), follow))
     shadow.scale.setScalar(0.58 + 0.42 * follow)
-    shadow.position.set(p.x, 0.034, p.z)
+    const ground = moundHeight(ball.position.x, p.z)
+    if (follow > 0) ball.position.y += ground * (1 - T.MathUtils.smoothstep(p.y, 0.07, 0.6))
+    shadow.position.set(ball.position.x, ground + 0.034, p.z)
   }
-  const contact = players.update(camera.position, follow, play, time, azimuth)
+  const contact = players.update(camera.position, follow, play, time, azimuth, pitcherScale)
   let trail = ball.visible ? 1 : 0
   if (p && contact && contact.since >= -contact.approach) {
     const { sprite, pocket, since, approach } = contact

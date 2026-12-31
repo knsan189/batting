@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { mound } from '../mound'
+import { fielders } from '../../game/fielding'
 import { mirrorPitcher } from '../textures'
 import { actor, loadAtlas, sheet, type ShadowFactory } from './SpriteAnimator'
 
@@ -23,15 +25,17 @@ export function addPitcher(scene: T.Scene, url: string, scale: number, blob: Sha
   })
   const right = deliveryPoses(atlas)
   const pitcher = actor(scene, blob, scale, right[0])
-  pitcher.place(0, 0, -17.2)
+  pitcher.place(0, 0, mound.rubber)
   const lit = new T.Color(0xffffff)
   const dimmed = new T.Color(0x747a9c)
   function delivery(elapsed: number, leftHanded: boolean) {
     const poses = leftHanded && left ? left : right
     pitcher.show(poses[deliveryFrame(elapsed)])
+    const stride = T.MathUtils.smoothstep(elapsed, -360, 0)
+    pitcher.place(0, 0, T.MathUtils.lerp(mound.rubber, fielders[0].z, stride))
   }
   function dimPitcher(amount: number) {
     pitcher.sprite.material.color.lerpColors(lit, dimmed, amount)
   }
-  return { atlas, delivery, dimPitcher, visible: pitcher.visible }
+  return { atlas, delivery, dimPitcher, visible: pitcher.visible, resize: pitcher.resize }
 }

@@ -1,6 +1,7 @@
 import { test, expect, vi } from 'vitest'
 import { Scene, Mesh, Texture, TextureLoader, Vector3 } from 'three'
 import { bases } from '../../src/game/fielding'
+import { mound, moundHeight } from '../../src/render/mound'
 import { deliveryFrame } from '../../src/render/animation/PitcherAnimator'
 import { addFielders, runProgress } from '../../src/render/animation/FielderAnimator'
 import { addRunner } from '../../src/render/animation/RunnerAnimator'
@@ -9,6 +10,16 @@ import { cycle, sheet } from '../../src/render/animation/SpriteAnimator'
 vi.mock('../../src/render/textures', () => ({ runnerTexture: () => new Texture() }))
 const blob = () => new Mesh()
 const camera = new Vector3(0, 3, 7)
+
+test('The pitching rubber is level and the front slope drops one inch per foot', () => {
+  expect(moundHeight(0, mound.rubber)).toBeCloseTo(0.254)
+  const start = mound.rubber + 0.1524
+  for (let feet = 0; feet <= 6; feet++) {
+    expect(moundHeight(0, start + feet * 0.3048)).toBeCloseTo(0.254 - feet * 0.0254, 5)
+  }
+  expect(moundHeight(mound.radius, mound.z)).toBe(0)
+  expect(moundHeight(0, 0)).toBe(0)
+})
 
 test('Pitch frames change at release-relative boundaries and rewind', () => {
   expect([-Infinity, -720, -360, -85, 65, 420, 0].map(deliveryFrame)).toEqual([0, 1, 2, 3, 4, 5, 3])

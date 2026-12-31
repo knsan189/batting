@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { moundHeight } from '../mound'
 
 export type ShadowFactory = (radius: number, opacity: number) => T.Mesh
 
@@ -30,17 +31,21 @@ export function cycle<T>(frames: readonly T[], phase: number) {
 export function actor(scene: T.Scene, blob: ShadowFactory, scale: number, first: Frame) {
   const sprite = new T.Sprite(first.material)
   sprite.center.copy(first.center)
-  sprite.scale.setScalar(scale)
   const shadow = blob(1, 0.38)
-  shadow.scale.set(1.15, 0.5, 1)
+  function resize(factor: number) {
+    sprite.scale.setScalar(scale * factor)
+    shadow.scale.set(1.15 * factor, 0.5 * factor, 1)
+  }
+  resize(1)
   scene.add(sprite)
   function show(pose: Frame) {
     sprite.material = pose.material
     sprite.center.copy(pose.center)
   }
   function place(x: number, y: number, z: number) {
-    sprite.position.set(x, 0.024 + y, z)
-    shadow.position.set(x, 0.03, z + 0.05)
+    const ground = moundHeight(x, z)
+    sprite.position.set(x, ground + 0.024 + y, z)
+    shadow.position.set(x, ground + 0.03, z + 0.05)
   }
   function visible(value: boolean) {
     sprite.visible = shadow.visible = value
@@ -50,5 +55,5 @@ export function actor(scene: T.Scene, blob: ShadowFactory, scale: number, first:
     place(x, y, z)
     visible(active && Math.hypot(camera.x - x, camera.z - z) >= 4.5)
   }
-  return { sprite, show, place, visible, move }
+  return { sprite, show, place, visible, move, resize }
 }

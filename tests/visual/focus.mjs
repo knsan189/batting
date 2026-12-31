@@ -55,7 +55,9 @@ test('focus separates high and low fastballs while keeping the plate aligned', a
       const sample = (ty, progress, left = false) =>
         page.evaluate((args) => window.sample(...args), [focus, ty, progress, left])
       const release = await sample(0, 0)
+      if (focus) await page.screenshot({ path: capture(width + '-release.png') })
       const opposite = await sample(0, 0, true)
+      if (focus) await page.screenshot({ path: capture(width + '-left-release.png') })
       expect(opposite.x).toBeCloseTo(-release.x)
       const plate = await sample(1, 1)
       expect(plate.x).toBeCloseTo(0)

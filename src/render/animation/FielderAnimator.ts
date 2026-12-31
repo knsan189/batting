@@ -63,11 +63,12 @@ export function addFielders(scene: T.Scene, atlas: T.Texture, scale: number, blo
     [reaching, { x: 96, y: 362 }],
   ])
   // `time` is in simulated seconds after contact. The pitcher has his own sprite until then.
-  return (camera: T.Vector3, active: boolean, play?: Play, time = 0, azimuth = 0) => {
+  return (camera: T.Vector3, active: boolean, play?: Play, time = 0, azimuth = 0, size = 1) => {
     const rightX = Math.cos(azimuth)
     const rightZ = Math.sin(azimuth)
     let contact
-    for (const [i, { move, sprite, x, z, react, speed }] of team.entries()) {
+    for (const [i, { move, resize, sprite, x, z, react, speed }] of team.entries()) {
+      resize(size)
       const has = play?.fielder === i
       const relay = play?.relay
       const covers = !!relay && !relay.unassisted && i === 1 && !has
