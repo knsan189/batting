@@ -1,18 +1,17 @@
 // Batting views. Distances are in metres behind the plate; the lens gets longer with them, so the
 // strike zone keeps its size. Close up, perspective holds every pitch above the zone until the last
 // moment. From further back, high and low pitches separate earlier but the pitcher looks bigger.
-// Focus uses the throwing shoulder for the offset, with room for the follow-through on phones.
+// The field uses a wider lens than the pitch so the mound fits behind the zone.
 export const focusCamera = {
   name: '타격 집중',
   hint: '높은 공과 낮은 공을 일찍 구분해요',
-  landscape: 11,
-  portrait: 10,
-  portraitPitcherScale: 0.47,
-  portraitHorizon: 0.36,
-  side: 0.52,
-  portraitSide: 0.27,
+  landscape: 3.55,
+  portrait: 3.55,
+  pitcherScale: 0.72,
+  side: 0,
   zoom: 1.08,
-  horizon: 0.4,
+  eyeHeight: 1.29,
+  pitchPerspective: 11,
   ballPerspective: 8,
 }
 export const cameras = [

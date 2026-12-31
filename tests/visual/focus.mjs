@@ -12,6 +12,11 @@ test('focus separates high and low fastballs while keeping the plate aligned', a
       import { Application } from 'pixi.js'
       import { createView } from './src/render/view'
       import { pitchScreen } from './src/render/field'
+      import { focusCamera } from './src/render/cameras'
+      import { moundHeight } from './src/render/mound'
+      import { fielders } from './src/game/fielding'
+      import { Vector3 } from 'three'
+      import { project } from './src/render/field'
       import { defaults } from './src/game/practice'
       import { Session } from './src/game/session'
       async function setup(){
@@ -30,7 +35,15 @@ test('focus separates high and low fastballs while keeping the plate aligned', a
           app.render()
           const {center,radius}=pitchScreen()
           const {y,u}=view.layout()
-          return {x:center.x*innerWidth/2,y:(1-center.y)*innerHeight/2-y,radius,u}
+          const z=fielders[0].z
+          const foot=new Vector3(0,moundHeight(0,z)+0.024,z)
+          const footY=(1-project(foot).y)*innerHeight/2
+          // The release sprite spans rows 56 to 476 of its 512 px cell.
+          const top=foot.clone().add(new Vector3(0,3.2*focusCamera.pitcherScale*420/512,0))
+          const topY=(1-project(top).y)*innerHeight/2
+          const heightRatio=(footY-topY)/(2.6*u)
+          const footRatio=0.5+(footY-y)/(2.6*u)
+          return {heightRatio,footRatio,x:center.x*innerWidth/2,y:(1-center.y)*innerHeight/2-y,radius,u}
         }
       }
       setup()
@@ -55,7 +68,11 @@ test('focus separates high and low fastballs while keeping the plate aligned', a
       const sample = (ty, progress, left = false) =>
         page.evaluate((args) => window.sample(...args), [focus, ty, progress, left])
       const release = await sample(0, 0)
-      if (focus) await page.screenshot({ path: capture(width + '-release.png') })
+      if (focus) {
+        expect(release.heightRatio).toBeCloseTo(0.44, 2)
+        expect(release.footRatio).toBeCloseTo(0.29, 2)
+        await page.screenshot({ path: capture(width + '-release.png') })
+      }
       const opposite = await sample(0, 0, true)
       if (focus) await page.screenshot({ path: capture(width + '-left-release.png') })
       expect(opposite.x).toBeCloseTo(-release.x)

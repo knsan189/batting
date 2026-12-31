@@ -35,7 +35,7 @@ function blob(radius: number, opacity: number) {
 }
 const shadow = blob(0.105, 0.5)
 const base = new V()
-const releaseShift = new V()
+let releaseX = 0
 const landingHeight = moundHeight(0, fielders[0].z)
 const players = addPlayers(scene, blob)
 export const { delivery, dimPitcher } = players
@@ -43,6 +43,7 @@ export const { delivery, dimPitcher } = players
 const wide = 3
 let back = 6
 let pitcherScale = 1
+let focused = false
 let ballPerspective = 4
 let horizon = 0.37
 let focal = 1
@@ -63,29 +64,41 @@ export function fit(width: number, height: number, unit: number, centerY: number
 // `mirror` is -1 for a left-handed batter, who stands on the other side.
 export function setCamera(mode: number, mirror: number, leftPitcher: boolean) {
   const { landscape, portrait, side } = cameras[mode]
-  const focus = cameras[mode] === focusCamera
+  focused = cameras[mode] === focusCamera
   const { width, height, centerY } = screen
   back = width > height ? landscape : portrait
-  horizon = focus ? focusCamera.horizon : width > height ? 0.31 : 0.37
-  ballPerspective = focus ? focusCamera.ballPerspective : 4
-  // In focus view, look past the throwing shoulder regardless of the batter's side.
-  const portraitFocus = focus && width < height
-  if (portraitFocus) horizon = focusCamera.portraitHorizon
-  const offset = portraitFocus ? focusCamera.portraitSide : side
-  const direction = focus ? (leftPitcher ? -1 : 1) : mirror
-  pitcherScale = portraitFocus ? focusCamera.portraitPitcherScale : 1
+  ballPerspective = focused ? focusCamera.ballPerspective : 4
+  pitcherScale = focused ? focusCamera.pitcherScale : 1
+  if (focused) {
+    // Centre the rubber and place the pitcher's feet in the upper third of the zone.
+    base.set(0, focusCamera.eyeHeight, back)
+    horizon = (centerY - (base.y - 0.95) * plateScale) / height
+    releaseX = leftPitcher ? 0.62 : -0.62
+    return
+  }
+  horizon = width > height ? 0.31 : 0.37
   // Reframe the mound around the throwing hand. For a hand 17 m from the
   // plate, moving the camera by back / 17 times the lost height keeps the
   // release pixel fixed while the pitcher's feet stay on the dirt.
-  const correction = back / 17
-  releaseShift.set(0.62 * direction * (1 - pitcherScale), landingHeight - 1.8 * (1 - pitcherScale), 0)
-  horizon += (releaseShift.y * correction * plateScale) / height
-  // Match the off-axis projection to the PCI center at the plate.
-  base.set(
-    offset * direction - releaseShift.x * correction,
-    0.95 + (centerY - horizon * height) / plateScale,
-    back,
-  )
+  horizon += (landingHeight * back * plateScale) / (17 * height)
+  base.set(side * mirror, 0.95 + (centerY - horizon * height) / plateScale, back)
+}
+
+// Project the unbroken path from the hand to the middle of the plate with
+// the stadium lens, and the pitch's movement relative to it with the long lens.
+function positionPitch(p: T.Vector3) {
+  const remaining = -p.z / 17
+  if (!focused) {
+    ball.position.y += landingHeight * remaining
+    return
+  }
+  const lens = focusCamera.pitchPerspective
+  const gain = (lens * (back - p.z)) / (back * (lens - p.z))
+  const x = releaseX * remaining ** 2
+  const y = 0.95 + (1.8 - 0.95) * remaining
+  const handHeight = landingHeight + 1.8 * pitcherScale
+  ball.position.x = x * pitcherScale + (p.x - x) * gain
+  ball.position.y = 0.95 + (handHeight - 0.95) * remaining + (p.y - y) * gain
 }
 // The long lens of the batting camera flattens the growth of an approaching ball. Size a pitch as if
 // it were seen from up close, and larger than life at the plate, so that it visibly comes nearer.
@@ -126,9 +139,7 @@ export function render(p?: T.Vector3, follow = 0, azimuth = 0, play?: Play, time
       camera.lookAt(look)
     }
     ball.position.copy(p)
-    // Cancel the mound framing on the pitch only. The screen path and the
-    // underlying simulation both stay unchanged, including at the plate.
-    if (!follow && p.z < 0) ball.position.addScaledVector(releaseShift, -p.z / 17)
+    if (!follow && p.z < 0) positionPitch(p)
     ball.scale.setScalar(T.MathUtils.lerp(pitchScale(p.z), flightScale(p), follow))
     shadow.scale.setScalar(0.58 + 0.42 * follow)
     const ground = moundHeight(ball.position.x, p.z)
