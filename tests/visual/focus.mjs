@@ -27,15 +27,22 @@ test('focus separates high and low fastballs while keeping the plate aligned', a
         const game=new Session()
         game.start(0,{...defaults,picks:[0],zones:[4],balls:0,hand:1})
         const fastball=game.current.type
-        window.sample=(focus,ty,progress,left,tx=0,straight=false)=>{
+        window.sample=(focus,ty,progress,left,tx=0,straight=false,pending=false)=>{
           const pitch=game.current
           pitch.type=straight ? {...fastball,run:0,drop:0} : fastball
           pitch.ty=ty
           pitch.tx=tx
           pitch.left=game.left=left
+          if(pending){
+            game.flight={}
+            game.contactAt=game.plate
+          }
           view.draw(game,{x:0,y:0},game.release+pitch.duration*progress,focus?defaults.camera:0)
+          if(pending) game.flight=undefined
           app.render()
-          const {center,radius}=pitchScreen()
+          const screen=pitchScreen()
+          if(!screen) return null
+          const {center,radius}=screen
           const {y,u}=view.layout()
           const z=fielders[0].z
           const foot=new Vector3(0,moundHeight(0,z)+0.024,z)
@@ -79,6 +86,29 @@ test('focus separates high and low fastballs while keeping the plate aligned', a
       if (focus) await page.screenshot({ path: capture(width + '-left-release.png') })
       expect(opposite.x).toBeCloseTo(-release.x)
       const plate = await sample(1, 1)
+      if (focus) {
+        // A resolved swing must not clear the zone before the bat reaches the ball.
+        await sample(-1.1, 0.96, false, 0.78)
+        const border = {
+          clip: {
+            x: Math.floor(width / 2 - plate.u) - 3,
+            y: Math.floor(height * 0.55),
+            width: 6,
+            height: 20,
+          },
+        }
+        const before = await page.screenshot(border)
+        await sample(-1.1, 0.96, false, 0.78, false, true)
+        expect((await page.screenshot(border)).equals(before)).toBe(true)
+        const edge = await sample(-1.1, 1, false, 0.78)
+        const past = await sample(-1.1, 1.08, false, 0.78)
+        expect(past.x).toBeGreaterThan(edge.x)
+        expect(past.x).toBeLessThan(edge.u)
+        expect(past.radius).toBeGreaterThan(edge.radius)
+        expect(past.radius).toBeLessThan(1.4 * edge.radius)
+        await page.screenshot({ path: capture(width + '-zone-crossing.png') })
+        expect(await sample(-1.1, 1.1, false, 0.78)).toBeNull()
+      }
       expect(plate.x).toBeCloseTo(0)
       expect(plate.y).toBeCloseTo(plate.u)
       const low = await sample(2.6 / 3, 0.5)

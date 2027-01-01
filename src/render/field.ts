@@ -96,17 +96,21 @@ function positionPitch(p: T.Vector3) {
   const handScale = (1 + 17 / lens) / (1 + 17 / back)
   const handX = releaseX * pitcherScale * handScale
   const handY = (landingHeight + 1.8 * pitcherScale - base.y) * handScale
-  // Ease back to the stadium perspective beyond the plate without a velocity jump.
-  const gain = p.z <= 0 ? (1 - p.z / back) / (1 - p.z / lens) : 1 / (1 + p.z * (1 / back - 1 / lens))
+  // Keep the same lens through the catch so an edge pitch doesn't veer outward.
+  const gain = (1 - p.z / back) / (1 - p.z / lens)
   ball.position.x = (p.x - releaseX * remaining ** 2 + handX * remaining) * gain
   ball.position.y = base.y + (p.y - base.y + (handY - (1.8 - base.y)) * remaining) * gain
 }
 // The long lens of the batting camera flattens the growth of an approaching ball. Size a pitch as if
 // it were seen from up close, and larger than life at the plate, so that it visibly comes nearer.
 // Only the drawing changes, not the collision radius.
-function pitchScale(z: number) {
+function pitchScale(z: number, delivery: boolean) {
   const plateSize = focused ? focusCamera.plateSize : 1.4
-  if (z >= 0) return plateSize
+  if (z >= 0) {
+    if (!focused || !delivery) return plateSize
+    // Continue the apparent growth rate at the plate without zooming into the camera.
+    return plateSize * (1 - z / back) * (1 + z / (ballPerspective - 1))
+  }
   // Shorten the apparent viewing distance in flight, preserving both endpoint sizes.
   const distance = focused ? ballPerspective - T.MathUtils.clamp(1 + z / 17, 0, 1) : ballPerspective
   const seen = (distance / (distance - z)) * plateSize * ballRadius * plateScale
@@ -120,6 +124,9 @@ function flightScale(p: T.Vector3) {
   return Math.hypot(1, (3.5 * camera.position.distanceTo(p)) / (ballRadius * focal))
 }
 export function render(p?: T.Vector3, followAmount?: number, azimuth = 0, play?: Play, time = 0) {
+  const delivery = followAmount === undefined
+  // End an unhit pitch at the catcher's mitt, well before the camera.
+  if (delivery && p && p.z >= 1.5) p = undefined
   const follow = followAmount ?? 0
   setLens(plateScale * T.MathUtils.lerp(back, wide, follow))
   camera.projectionMatrix.elements[8] =
@@ -144,8 +151,8 @@ export function render(p?: T.Vector3, followAmount?: number, azimuth = 0, play?:
       camera.lookAt(look)
     }
     ball.position.copy(p)
-    if (followAmount === undefined && (focused || p.z < 0)) positionPitch(p)
-    ball.scale.setScalar(T.MathUtils.lerp(pitchScale(p.z), flightScale(p), follow))
+    if (delivery && (focused || p.z < 0)) positionPitch(p)
+    ball.scale.setScalar(T.MathUtils.lerp(pitchScale(p.z, delivery), flightScale(p), follow))
     shadow.scale.setScalar(0.58 + 0.42 * follow)
     const ground = moundHeight(ball.position.x, p.z)
     if (follow > 0) ball.position.y += ground * (1 - T.MathUtils.smoothstep(p.y, 0.07, 0.6))

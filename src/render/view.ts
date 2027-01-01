@@ -51,7 +51,7 @@ export function createView(app: Application) {
       by = ((1 - center.y) * h) / 2
     // The outline grows with the ball, so that it does not hide the change in size.
     const line = MathUtils.clamp(radius * 0.22, 1.3, 2.8)
-    hole.circle(bx, by, radius + line + 0.6).fill(0xffffff)
+    hole.circle(bx, by, radius + line * 0.4).fill(0xffffff)
     rim.circle(bx, by, radius + line * 0.4).stroke({ width: line, color: 0x091423, alpha: 0.95 })
   }
   let w = 0,
@@ -137,7 +137,6 @@ export function createView(app: Application) {
       return
     }
     render(game.ball(now))
-    if (game.flight) return
     // Fade the grid during delivery, keeping a quiet continuous frame in focus view.
     const zone = game.stage(now) === 'analysis' ? 1 : 1 - MathUtils.smoothstep(elapsed, -720, -420)
     if (zone > 0) {
