@@ -105,15 +105,22 @@ function positionPitch(p: T.Vector3) {
 // it were seen from up close, and larger than life at the plate, so that it visibly comes nearer.
 // Only the drawing changes, not the collision radius.
 function pitchScale(z: number, delivery: boolean) {
-  const plateSize = focused ? focusCamera.plateSize : 1.4
+  const size = focused
+    ? T.MathUtils.lerp(
+        focusCamera.releaseSize,
+        focusCamera.plateSize,
+        T.MathUtils.smoothstep(z, -8.5, 0),
+      )
+    : 1.4
   if (z >= 0) {
-    if (!focused || !delivery) return plateSize
-    // Continue the apparent growth rate at the plate without zooming into the camera.
-    return plateSize * (1 - z / back) * (1 + z / (ballPerspective - 1))
+    if (!focused || !delivery) return size
+    // Match the incoming growth rate, then ease toward the catcher's mitt.
+    const growth = z / (ballPerspective - 1 + 6 * z)
+    return size * (1 - z / back) * (1 + growth)
   }
   // Shorten the apparent viewing distance in flight, preserving both endpoint sizes.
   const distance = focused ? ballPerspective - T.MathUtils.clamp(1 + z / 17, 0, 1) : ballPerspective
-  const seen = (distance / (distance - z)) * plateSize * ballRadius * plateScale
+  const seen = (distance / (distance - z)) * size * ballRadius * plateScale
   // Preserve a readable release on small screens without inflating the ball on desktop.
   const smallest = focused ? 2.7 : 3.4
   const actual = (ballRadius * focal) / (camera.position.z - z)

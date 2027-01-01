@@ -105,11 +105,16 @@ test('focus separates high and low fastballs while keeping the plate aligned', a
         expect(past.x).toBeGreaterThan(edge.x)
         expect(past.x).toBeLessThan(edge.u)
         expect(past.radius).toBeGreaterThan(edge.radius)
-        expect(past.radius).toBeLessThan(1.4 * edge.radius)
+        expect(past.radius).toBeLessThan(1.12 * edge.radius)
         await page.screenshot({ path: capture(width + '-zone-crossing.png') })
         expect(await sample(-1.1, 1.1, false, 0.78)).toBeNull()
       }
       expect(plate.x).toBeCloseTo(0)
+      if (focus) {
+        expect(plate.radius / plate.u).toBeCloseTo(0.118, 3)
+        await sample(0, 1)
+        await page.screenshot({ path: capture(width + '-plate.png') })
+      }
       expect(plate.y).toBeCloseTo(plate.u)
       const low = await sample(2.6 / 3, 0.5)
       await page.screenshot({ path: capture(width + '-' + (focus ? 'focus' : 'original') + '-low.png') })
@@ -124,7 +129,7 @@ test('focus separates high and low fastballs while keeping the plate aligned', a
         if (width === 1920) {
           expect(release.radius * 2).toBeCloseTo(13, 0)
           expect(low.radius * 2).toBeCloseTo(18, 0)
-          expect(plate.radius * 2).toBeCloseTo(53, 0)
+          expect(plate.radius * 2).toBeCloseTo(41, 0)
         }
       }
       if (!focus) originalGap = low.y - high.y

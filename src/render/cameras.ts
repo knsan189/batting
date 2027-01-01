@@ -13,7 +13,8 @@ export const focusCamera = {
   eyeHeight: 1.24,
   pitchPerspective: 21,
   ballPerspective: 5,
-  plateSize: 1.15,
+  releaseSize: 1.15,
+  plateSize: 0.9,
 }
 export const cameras = [
   { name: '기본', hint: '균형 잡힌 정면 시점', landscape: 6, portrait: 4, side: 0 },
