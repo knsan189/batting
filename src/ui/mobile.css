@@ -6,7 +6,7 @@
   --lime: #d3ff58;
   --ink: #09162b;
   --pad: clamp(80px, min(28vw, 25dvh), 136px);
-  --hit: clamp(76px, min(21vw, 21dvh), 96px);
+  --default-hit: clamp(76px, min(21vw, 21dvh), 96px);
 }
 * {
   -webkit-tap-highlight-color: transparent;
@@ -26,16 +26,13 @@ button {
 .touch #analysis:not([hidden]) ~ section {
   display: none;
 }
-.touch #analysis:not([hidden]) ~ :is(aside, #swing, .swing-alt) {
-  opacity: 0.48;
-}
 .touch #analysis {
   top: calc(var(--top) + 51px);
   bottom: auto;
   left: 50%;
   transform: translateX(-50%);
-  width: min(94vw, 378px);
-  padding: 9px 12px;
+  width: min(92vw, 332px);
+  padding: 7px 10px;
   border-radius: 15px;
   background: #07172bf5;
   font-size: 13px;
@@ -55,7 +52,7 @@ button {
   width: 100%;
   color: #fff;
   font-size: 12px;
-  margin-bottom: 5px;
+  margin-bottom: 2px;
 }
 .touch #analysis article div {
   display: grid;
@@ -265,7 +262,8 @@ button {
   line-height: 1.55;
   color: #b8c9dd;
 }
-#ratio {
+#ratio,
+#settings #sensitivity {
   width: 100%;
   accent-color: #c8ff54;
   touch-action: none;

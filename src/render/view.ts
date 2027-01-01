@@ -9,6 +9,7 @@ import { cameras, focusCamera } from './cameras'
 import type { Session, Aim } from '../game/session'
 
 export function createView(app: Application) {
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   const g = app.stage.addChild(new Graphics())
   const hole = app.stage.addChild(new Graphics())
   const rim = app.stage.addChild(new Graphics())
@@ -118,6 +119,19 @@ export function createView(app: Application) {
       if (seconds < 0.16) {
         const hit = project(path[0])
         const progress = seconds / 0.16
+        if (game.perfectPerfect && !reducedMotion.matches) {
+          const cx = ((1 + hit.x) * w) / 2
+          const cy = ((1 - hit.y) * h) / 2
+          for (let i = 0; i < 12; i++) {
+            const angle = (i * Math.PI) / 6
+            const dx = u * Math.cos(angle)
+            const dy = u * Math.sin(angle)
+            const start = 0.23 + progress * 0.67
+            const end = start + (i % 2 ? 0.14 : 0.29) * (1 - progress)
+            g.moveTo(cx + dx * start, cy + dy * start).lineTo(cx + dx * end, cy + dy * end)
+          }
+          g.stroke({ width: 2, color: 0xfff5ab, alpha: 1 - progress, cap: 'round' })
+        }
         g.circle(((1 + hit.x) * w) / 2, ((1 - hit.y) * h) / 2, u * (0.18 + 0.45 * progress)).stroke({
           width: 3,
           color: game.best ? 0xd3ff58 : 0xffffff,

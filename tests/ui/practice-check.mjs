@@ -40,7 +40,7 @@ test('practice', async ({ page: p }) => {
   assert.equal(await p.inputValue('#ratio'), '0')
   assert.equal(await p.inputValue('#camera'), '1')
   await p.setViewportSize({ width: 568, height: 320 })
-  await p.locator('summary').tap()
+  await p.getByText('최근 타석 기록').tap()
   console.log(await p.innerText('#history'))
   await p.tap('#saveOptions')
   await p.tap('#start')

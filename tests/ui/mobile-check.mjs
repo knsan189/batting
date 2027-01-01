@@ -47,6 +47,7 @@ test('mobile', async ({ page: p }) => {
 
     await p.evaluate(() => (window.clock = 2700))
     await p.waitForSelector('#analysis', { timeout: 3000 })
+    await p.locator('#analysis').evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
     await p.screenshot({ path: capture('report-' + width + '.png') })
     const box = await p.locator('#analysis').boundingBox()
     console.log(width, box.y + box.height, rect.y)

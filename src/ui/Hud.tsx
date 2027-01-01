@@ -1,9 +1,10 @@
 import { createRoot } from 'react-dom/client'
+import type { CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
 import { motion, MotionConfig } from 'motion/react'
 import { Lobby } from './Lobby'
-import { Pause, Crosshair, Volume2, VolumeX } from 'lucide-react'
-import { swings } from '../game/judge'
+import { Pause, Crosshair, Volume2, VolumeX, Gauge, MoveUpRight, Ruler, Star } from 'lucide-react'
+import { swings, timingBands } from '../game/judge'
 import { average, useGameUI, type Score } from './store'
 
 function Scoreboard({ score: s }: { score: Score }) {
@@ -89,10 +90,44 @@ function Message({ score: s }: { score: Score }) {
     </section>
   )
 }
+function PreviousPitch({ previous: p }: { previous: NonNullable<Score['previous']> }) {
+  const ms = p.timing
+  return (
+    <div id="previousPitch">
+      <b>직전 투구</b>
+      <span>
+        {p.name} · {p.speed} km/h
+      </span>
+      <span>
+        {ms === null ? '지켜봄' : ms === 0 ? '정확' : Math.abs(ms) + ' ms ' + (ms < 0 ? '빠름' : '늦음')}
+      </span>
+    </div>
+  )
+}
+
+function Impact({ score: s }: { score: Score }) {
+  const homer = s.result === '홈런'
+  if (!s.metrics || !(s.perfectPerfect || s.best || homer)) return null
+  return (
+    <div className="impact" data-homer={homer} role="status">
+      {s.perfectPerfect && <strong>PERFECT PERFECT</strong>}
+      {homer ? (
+        <strong>
+          <Star fill="currentColor" size={18} /> HOME RUN
+        </strong>
+      ) : (
+        !s.perfectPerfect && <strong>정타!</strong>
+      )}
+    </div>
+  )
+}
+
 function Analysis({ score: s }: { score: Score }) {
   const pitch = s.current!,
     f = s.metrics,
     ms = s.timing
+  const bands = timingBands(pitch.duration, s.timingWindow * swings[s.swingType].window)
+  const meterPosition = (value: number) => 50 + 49 * Math.max(-1, Math.min(1, value / 140)) + '%'
   return (
     <div id="analysis" className={s.best ? 'perfect' : !f ? 'taken' : 'contact'}>
       <div>
@@ -110,15 +145,24 @@ function Analysis({ score: s }: { score: Score }) {
           {s.swingType !== 'normal' && ' · ' + swings[s.swingType].name}
         </b>
         <div>
-          <small>타구속도</small>
+          <small>
+            <Gauge />
+            타구속도
+          </small>
           <output id="exit">{f ? Math.round(f.speed * 3.6) + ' km/h' : '—'}</output>
         </div>
         <div>
-          <small>발사각</small>
+          <small>
+            <MoveUpRight />
+            발사각
+          </small>
           <output id="angle">{f ? Math.round(f.angle) + '°' : '—'}</output>
         </div>
         <div>
-          <small>비거리</small>
+          <small>
+            <Ruler />
+            비거리
+          </small>
           <output id="carry">{f ? Math.round(f.carry) + ' m' : '—'}</output>
         </div>
       </article>
@@ -136,11 +180,14 @@ function Analysis({ score: s }: { score: Score }) {
         </output>
       </div>
       <div id="meter" hidden={ms === null}>
-        <i id="needle" style={{ left: 50 + 49 * Math.max(-1, Math.min(1, (ms ?? 0) / 140)) + '%' }} />
+        {(['good', 'perfect'] as const).map((tier) => (
+          <i key={tier} className={tier} style={{ insetInline: meterPosition(-bands[tier]) }} />
+        ))}
+        <i id="needle" style={{ left: meterPosition(ms ?? 0) }} />
       </div>
       <div id="scale">
         <small>빠름</small>
-        <small>기준 시점</small>
+        <small>적정 ±{Math.floor(bands.good)} ms</small>
         <small>늦음</small>
       </div>
     </div>
@@ -150,15 +197,28 @@ type Actions = { start: () => void; pause: () => void }
 function Hud({ start, pause }: Actions) {
   const score = useGameUI((s) => s.score)!
   const touch = useGameUI((s) => s.touch)
+  const options = useGameUI((s) => s.options)
   const sound = useGameUI((s) => s.sound)
   const toggleSound = useGameUI((s) => s.toggleSound)
   const playing = score.stage !== 'idle'
   return (
     <MotionConfig reducedMotion="user">
-      <div className={(touch ? 'touch ' : '') + (playing ? 'playing' : 'idle')}>
+      <div
+        className={(touch ? 'touch ' : '') + (playing ? 'playing' : 'idle')}
+        data-phase={score.stage}
+        data-left={options.leftSwing}
+        style={
+          {
+            '--button-scale': options.buttonSize / 100,
+            '--button-offset': options.buttonHeight + 'dvh',
+          } as CSSProperties
+        }
+      >
         {playing ? <Scoreboard score={score} /> : <Lobby touch={touch} start={start} />}
         {(score.stage === 'analysis' || score.stage === 'flight') && <Analysis score={score} />}
+        {(score.stage === 'analysis' || score.stage === 'flight') && <Impact score={score} />}
         {playing && <Message score={score} />}
+        {score.stage === 'windup' && score.previous && <PreviousPitch previous={score.previous} />}
         <footer>클릭·Space 노말　/　Q 컨택　/　E·우클릭 파워</footer>
         <aside>
           <Crosshair size={24} />

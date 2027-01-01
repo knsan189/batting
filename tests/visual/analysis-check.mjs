@@ -37,7 +37,8 @@ test('analysis', async ({ page: p }) => {
     )
     await p.waitForTimeout(220)
     await expect(p.locator('#analysis')).toBeVisible()
-    await expect(p.locator('#analysis svg')).toHaveCount(0)
+    await expect(p.locator('#analysis article small svg')).toHaveCount(3)
+    await expect(p.locator('#analysis > svg, #analysis canvas')).toHaveCount(0)
     await expect(p.locator('#analysis output')).toHaveCount(4)
     if (offset === 85) {
       await p.setViewportSize({ width: 390, height: 844 })

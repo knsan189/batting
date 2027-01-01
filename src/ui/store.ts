@@ -35,6 +35,16 @@ function readOptions(): Options {
         hand: hands[saved.hand] ? saved.hand : defaults.hand,
         bats: sides[saved.bats] ? saved.bats : defaults.bats,
         camera: cameras[saved.camera] ? saved.camera : defaults.camera,
+        leftSwing: saved.leftSwing === true,
+        vibration: saved.vibration !== false,
+        buttonSize: [85, 100, 115].includes(saved.buttonSize) ? saved.buttonSize : defaults.buttonSize,
+        buttonHeight: [0, 3, 7].includes(saved.buttonHeight)
+          ? saved.buttonHeight
+          : defaults.buttonHeight,
+        sensitivity:
+          Number.isFinite(saved.sensitivity) && saved.sensitivity >= 60 && saved.sensitivity <= 160
+            ? saved.sensitivity
+            : defaults.sensitivity,
       }
   } catch {
     /* Private browsing can disable local storage. */
@@ -73,6 +83,8 @@ function snapshot(game: Session, stage: ReturnType<Session['stage']>) {
   const pending = stage === 'pitch' || stage === 'flight' ? flight?.play : undefined
   return {
     stage,
+    previous: game.previous,
+    timingWindow: game.difficulty.window,
     release,
     total,
     hits: hits - (pending && !pending.out ? 1 : 0),

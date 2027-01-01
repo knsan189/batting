@@ -1,5 +1,6 @@
 import type { SwingType } from '../game/judge'
 import type { Aim } from '../game/session'
+import type { Options } from '../game/practice'
 
 // Physical key codes, so they also work with the Korean input method.
 const keys: Record<string, SwingType> = { Space: 'normal', KeyQ: 'contact', KeyE: 'power' }
@@ -9,6 +10,7 @@ export function bindControls(
   playing: () => boolean,
   hit: (type: SwingType) => void,
   mode: (touch: boolean) => void,
+  options: () => Options,
 ) {
   const clamp = (v: number) => Math.max(-1, Math.min(1, v))
   let touch = navigator.maxTouchPoints > 0,
@@ -39,7 +41,7 @@ export function bindControls(
       dy = e.clientY - oy
       const r = Math.hypot(dx, dy),
         m = Math.max(Math.abs(dx), Math.abs(dy), 0.001)
-      const power = Math.min(1, r / radius)
+      const power = Math.min(1, (r / radius) * (options().sensitivity / 100))
       aim.x = (1.35 * power * dx) / m
       aim.y = (1.7 * power * dy) / m
       if (r) {
@@ -59,6 +61,7 @@ export function bindControls(
     if (button) {
       e.preventDefault()
       hit(button.dataset.swing as SwingType)
+      if (e.pointerType === 'touch' && options().vibration) navigator.vibrate?.(12)
       return
     }
     if ((e.target as HTMLElement).closest('button')) return
@@ -66,7 +69,7 @@ export function bindControls(
       move(e)
       if (e.button === 0) hit('normal')
       else if (e.button === 2) hit('power')
-    } else if (e.clientX < layout().x && id === -1 && playing()) {
+    } else if (e.clientX < layout().x !== options().leftSwing && id === -1 && playing()) {
       id = e.pointerId
       ox = e.clientX
       oy = e.clientY

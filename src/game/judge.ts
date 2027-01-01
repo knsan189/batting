@@ -21,8 +21,13 @@ export function exitBonus(timing: Grade, placement: Grade) {
 // Milliseconds of timing error for an 800 ms pitch. Faster pitches leave narrower windows.
 // Beyond "good", even a well-aimed ball rarely stays fair.
 const timingLimits = { perfect: 12, good: 30, weak: 60 }
+const timingScale = (duration: number, window: number) => (duration / 800) ** 0.4 * window
+export function timingBands(duration: number, window: number) {
+  const scale = timingScale(duration, window)
+  return { perfect: timingLimits.perfect * scale, good: timingLimits.good * scale }
+}
 export function gradeTiming(ms: number, duration: number, window = 1): Grade {
-  const error = Math.abs(ms) / ((duration / 800) ** 0.4 * window)
+  const error = Math.abs(ms) / timingScale(duration, window)
   if (error <= timingLimits.perfect) return { tier: 'perfect', label: '완벽' }
   if (error <= timingLimits.good) return { tier: 'good', label: '좋음' }
   const side = ms < 0 ? '빠름' : '늦음'

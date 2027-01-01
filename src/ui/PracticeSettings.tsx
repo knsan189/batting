@@ -182,6 +182,73 @@ export function PracticeSettings() {
               <small>카운트에 따라 볼 배합이 달라져요. 0%는 스트라이크만, 100%는 유인구만 나와요.</small>
             </label>
           </div>
+          <details id="touchSettings">
+            <summary>모바일 조작</summary>
+            <div className="grid grid-cols-2 gap-3">
+              <label>
+                스윙 버튼 위치
+                <select
+                  id="leftSwing"
+                  value={Number(draft.leftSwing)}
+                  onChange={(e) => set({ ...draft, leftSwing: e.target.value === '1' })}
+                >
+                  <option value="0">오른쪽</option>
+                  <option value="1">왼쪽</option>
+                </select>
+              </label>
+              <label>
+                버튼 높이
+                <select
+                  id="buttonHeight"
+                  value={draft.buttonHeight}
+                  onChange={(e) => set({ ...draft, buttonHeight: +e.target.value })}
+                >
+                  <option value="0">낮게</option>
+                  <option value="3">기본</option>
+                  <option value="7">높게</option>
+                </select>
+              </label>
+              <label>
+                버튼 크기
+                <select
+                  id="buttonSize"
+                  value={draft.buttonSize}
+                  onChange={(e) => set({ ...draft, buttonSize: +e.target.value })}
+                >
+                  <option value="85">작게</option>
+                  <option value="100">기본</option>
+                  <option value="115">크게</option>
+                </select>
+              </label>
+              <label>
+                스윙 진동
+                <select
+                  id="vibration"
+                  disabled={typeof navigator.vibrate !== 'function'}
+                  value={Number(draft.vibration)}
+                  onChange={(e) => set({ ...draft, vibration: e.target.value === '1' })}
+                >
+                  <option value="1">
+                    {typeof navigator.vibrate === 'function' ? '켜기' : '미지원'}
+                  </option>
+                  <option value="0">끄기</option>
+                </select>
+              </label>
+            </div>
+            <label>
+              PCI 이동 감도 <b className="pick-count">{draft.sensitivity}%</b>
+              <input
+                type="range"
+                id="sensitivity"
+                min="60"
+                max="160"
+                step="5"
+                value={draft.sensitivity}
+                onInput={(e) => set({ ...draft, sensitivity: e.currentTarget.valueAsNumber })}
+              />
+            </label>
+            <small>스윙 버튼 반대편에서 손가락을 움직여 조준해요.</small>
+          </details>
           <details>
             <summary>최근 타석 기록</summary>
             <div id="history">{history.join('\n') || '아직 끝난 타석이 없어요.'}</div>

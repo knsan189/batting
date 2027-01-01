@@ -41,6 +41,7 @@ function levelOut(velocity: Vector3, share: number) {
 // All timestamps are milliseconds on the same monotonic clock supplied by the caller.
 export class Session {
   current?: Pitch
+  previous?: { name: string; speed: number; timing: number | null }
   release = 0
   paused = false
   total = 0
@@ -208,6 +209,8 @@ export class Session {
   }
 
   private record(kind: string) {
+    const pitch = this.current!
+    this.previous = { name: pitch.type.name, speed: Math.round(pitch.kmh), timing: this.timing }
     this.total++
     this.pitches++
     if (this.best) this.perfect++

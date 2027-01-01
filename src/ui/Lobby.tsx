@@ -80,7 +80,7 @@ export function Lobby({ start, touch }: { start: () => void; touch: boolean }) {
           {touch ? (
             <>
               <Hand size={15} />
-              왼손으로 조준 · 오른손으로 스윙
+              {options.leftSwing ? '오른손으로 조준 · 왼손으로 스윙' : '왼손으로 조준 · 오른손으로 스윙'}
             </>
           ) : (
             <>
