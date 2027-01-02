@@ -90,7 +90,7 @@ export function finishHalf(s: MatchScore) {
 // Each lineup keeps its own pitch count, hitter statistics and batting order.
 export class Match {
   state = newScore()
-  private teams = [new Session(), new Session()]
+  private teams = [new Session(), new Session('cpu')]
   private resolved = false
   private swing?: { at: number; aim: Aim; power: boolean }
   private repeated = 0

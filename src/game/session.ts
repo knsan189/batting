@@ -40,6 +40,8 @@ function levelOut(velocity: Vector3, share: number) {
 
 // All timestamps are milliseconds on the same monotonic clock supplied by the caller.
 export class Session {
+  constructor(private readonly batterControl: 'player' | 'cpu' = 'player') {}
+
   current?: Pitch
   previous?: { name: string; speed: number; timing: number | null }
   release = 0
@@ -179,7 +181,7 @@ export class Session {
     this.swingAt = now + correction
     const target = { x: tx, y: ty }
     this.grades = { timing: gradeTiming(ms, duration, window), pci: gradePci(aim, target, pci) }
-    const { x, y } = assist(aim, target, pci)
+    const { x, y } = assist(aim, target, pci, this.batterControl === 'player')
     // Meet the ball where it is at the ideal moment. The aim refers to the plate.
     const drift = this.mirrored(shift).sub(this.mirrored(0)).divideScalar(0.28)
     this.swing = swingPath(

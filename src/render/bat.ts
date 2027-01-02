@@ -45,8 +45,9 @@ export function moveBat(ms: number, impact: number, halfWidth: number, elapsed: 
   batter.material = pose.material
   batter.center.copy(pose.center)
   const wide = T.MathUtils.smoothstep(halfWidth, 0.7, 1.26)
-  const size = 1.42 + 0.68 * wide
-  batter.scale.setScalar(size)
-  // The barrel sits 210 pixels above the feet in the contact drawing.
-  batter.position.set(-mirror * (0.656 + 0.21 * wide), 0.95 - (size * 210) / 512, -0.01)
+  const size = 1.48 + 0.32 * wide
+  // Keep the helmet outside the zone and plant the feet lower on the dirt on phones.
+  const stance = 0.675 + 0.235 * wide
+  batter.scale.set(size * (0.94 + 0.06 * wide), size, 1)
+  batter.position.set(-mirror * stance, 0.95 - (size * 210) / 512 - 0.025 * (1 - wide), -0.01)
 }

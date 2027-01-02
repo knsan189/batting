@@ -64,15 +64,17 @@ export function gradePci(aim: Aim, ball: Aim, size = 1): Grade {
 
 // The bat is far thinner than the PCI. Pull the swing towards a ball inside the PCI so that
 // its center is forgiving and its edge still makes weak contact. Help fades out just beyond it.
-export function assist(aim: Aim, ball: Aim, size = 1): Aim {
+export function assist(aim: Aim, ball: Aim, size = 1, player = false): Aim {
   const distance = pciDistance(aim, ball, size)
   const help = Math.min(1, Math.max(0, (reach + 0.35 - distance) / 0.35))
   // The remaining error at the edge is the same for every PCI size and stays there up to the ring.
   // Sideways it stops growing a little earlier, before the ball gets past the tip of the bat.
   const side = Math.max(0, 1 - 0.6 / (size * Math.max(1, distance / 0.83)))
   const lift = 1 - (0.36 - 0.24 * Math.max(0, 1 - distance)) / (size * Math.max(1, distance))
+  // Soften small placement errors for the player, fading to zero at the outer ring.
+  const correction = player ? Math.min(1, Math.max(0, (reach - distance) / (reach - 0.65))) : 0
   return {
-    x: ball.x + (aim.x - ball.x) * (1 - side * help),
-    y: ball.y + (aim.y - ball.y) * (1 - lift * help),
+    x: ball.x + (aim.x - ball.x) * (1 - side * help) * (1 - 0.1 * correction),
+    y: ball.y + (aim.y - ball.y) * (1 - lift * help) * (1 - 0.18 * correction),
   }
 }
