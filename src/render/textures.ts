@@ -57,39 +57,6 @@ export const dirtTexture = () =>
 export const chalkTexture = () =>
   grain(128, (_x, _y, random) => mix(rgb(0xfff7ec), rgb(0xf0c9bd), random() < 0.25 ? 1 : 0), 0.035)
 
-// Wraps around the bat: across is the circumference, down runs from the barrel to the knob.
-export function batTexture(length: number) {
-  const width = 48,
-    height = 192
-  const { canvas, rect } = painter(width, height)
-  const random = randomizer(4127)
-  const row = (metres: number) => Math.round((1 - metres / length) * height)
-  rect(0, 0, width, height, '#e0913f')
-  // Long grain streaks along the barrel.
-  for (let i = 0; i < 90; i++) {
-    const color = ['#c97630', '#c97630', '#f3b45f', '#b5642b'][Math.floor(random() * 4)]
-    rect(random() * width, random() * height, 1, 8 + random() * 34, color)
-  }
-  rect(0, 0, width, 3, '#c97630')
-  // Branding on two sides. The second one is drawn twice because it crosses the seam.
-  for (const x of [21, 45, -3]) {
-    rect(x, row(0.64), 11, 20, '#7d3a24')
-    rect(x + 1, row(0.64) + 1, 9, 18, '#c8f53c')
-    for (let y = 3; y < 17; y += 5) rect(x + 3, row(0.64) + y, 5, 3, '#1b2a68')
-  }
-  rect(0, row(0.32), width, 3, '#c8f53c')
-  // Grip tape with diagonal wraps.
-  const top = row(0.307)
-  const bottom = row(0.022)
-  rect(0, top, width, bottom - top, '#262b60')
-  for (let y = top; y < bottom; y++)
-    for (let x = 0; x < width; x++) {
-      const wrap = (y + Math.floor(x / 8)) % 6
-      if (wrap === 0) rect(x, y, 1, 1, '#4f58a8')
-      if (wrap === 5) rect(x, y, 1, 1, '#151839')
-    }
-  return finish(canvas)
-}
 // Left-handed copy of the pitcher sheet: 3 x 2 cells of 512 px. The cap letter is pasted back
 // unmirrored, using its left, top, right and bottom edges in each cell.
 const capLetters = [
@@ -100,14 +67,14 @@ const capLetters = [
   [310, 113, 344, 152],
   [248, 107, 279, 142],
 ]
-export function mirrorPitcher(sheet: CanvasImageSource) {
+export function mirrorPitcher(sheet: CanvasImageSource, letters = capLetters) {
   const cell = 512
   const pad = 6
   const canvas = document.createElement('canvas')
   canvas.width = cell * 3
   canvas.height = cell * 2
   const c = canvas.getContext('2d')!
-  for (const [i, [left, top, right, bottom]] of capLetters.entries()) {
+  for (const [i, [left, top, right, bottom]] of letters.entries()) {
     const x = (i % 3) * cell
     const y = Math.floor(i / 3) * cell
     c.save()
@@ -184,14 +151,6 @@ export function runnerTexture(other: boolean) {
   digit(49, ['####', '...#', '..#.', '..#.', '.#..', '.#..'])
   return finish(canvas)
 }
-// Hard steps from shadow to light.
-export function toonRamp() {
-  const texture = new T.DataTexture(new Uint8Array([120, 185, 235, 255]), 4, 1, T.RedFormat)
-  texture.minFilter = texture.magFilter = T.NearestFilter
-  texture.needsUpdate = true
-  return texture
-}
-
 // Mute distant signage and spectators once when painting the stadium.
 function finishStands(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')!
@@ -201,7 +160,7 @@ function finishStands(canvas: HTMLCanvasElement) {
   return finish(canvas)
 }
 
-export function crowdTexture() {
+export function crowdTexture(phase = 0, standing = false) {
   const { canvas, rect } = painter(512, 512)
   const random = randomizer(153)
   const shirts = ['#f4e9e4', '#f4e9e4', '#c9d4ee', '#3a4fae', '#28357f', '#e8604b', '#f0a45c', '#8d5bb5']
@@ -222,13 +181,15 @@ export function crowdTexture() {
       const dx = Math.floor(random() * 4) - 1,
         dy = Math.floor(random() * 4)
       const shirt = shirts[Math.floor(random() * shirts.length)]
-      rect(x + 1 + dx, y + 9 + dy, 16, 12 - dy, shirt)
-      rect(x + 5 + dx, y + 2 + dy, 8, 8, skin[Math.floor(random() * 3)])
-      rect(x + 4 + dx, y + dy, 10, 4, hats[Math.floor(random() * hats.length)])
+      const wave = (row * 3 + col + phase + dx) % 4
+      const rise = standing ? (wave === 1 ? 7 : 4) : wave === 1 ? 1 : 0
+      rect(x + 1 + dx, y + 9 + dy - rise, 16, 12 - dy + rise, shirt)
+      rect(x + 5 + dx, y + 2 + dy - rise, 8, 8, skin[Math.floor(random() * 3)])
+      rect(x + 4 + dx, y + dy - rise, 10, 4, hats[Math.floor(random() * hats.length)])
       // Some fans have their arms up.
-      if (random() < 0.13) {
-        rect(x + dx, y + 1, 3, 11, shirt)
-        rect(x + 15 + dx, y + 1, 3, 11, shirt)
+      if (random() < (standing ? 0.85 : 0.13)) {
+        rect(x + dx, y + 1 - rise, 3, 11 + rise, shirt)
+        rect(x + 15 + dx, y + 1 - rise, 3, 11 + rise, shirt)
       }
     }
   }
@@ -260,7 +221,7 @@ export function fenceTexture(length: number) {
   return finishStands(canvas)
 }
 
-export function scoreboardTexture() {
+export function scoreboardTexture(title = 'BATTER UP', detail = '120 M') {
   const { canvas, ctx, rect } = painter(384, 160)
   rect(0, 0, 384, 160, '#2b2a5e')
   rect(0, 0, 384, 3, '#8f7fc4')
@@ -274,8 +235,8 @@ export function scoreboardTexture() {
   }
   rect(8, 8, 368, 40, '#c8f53c')
   text('NIGHT BAT', 192, 29, 32, '#101a3e')
-  text('BATTER UP', 192, 84, 54, '#ffc65c')
-  text('120 M', 192, 130, 30, '#ff7a5a')
+  text(title, 192, 84, Math.min(54, 520 / title.length), '#ffc65c')
+  text(detail, 192, 130, 30, '#ff7a5a')
   for (const x of [40, 64, 88, 296, 320, 344]) rect(x - 7, 123, 14, 14, '#c8f53c')
   // Dark rows between the LED lines.
   for (let y = 8; y < 152; y += 3) rect(8, y, 368, 1, '#0a0d2466')
@@ -315,20 +276,36 @@ export function glowTexture() {
 export const skyWidth = 2048
 export const skyTop = 60
 const perDegree = skyWidth / 360
-export function skyTexture() {
+export function skyTexture(light = 0) {
   const height = Math.round(skyTop * perDegree)
   const { canvas, ctx, rect } = painter(skyWidth, height)
   const image = ctx.createImageData(skyWidth, height)
-  const stops: [number, RGB][] = [
-    [0, rgb(0xffc65c)],
-    [2.6, rgb(0xff9348)],
-    [4.6, rgb(0xf8615a)],
-    [7, rgb(0xc9437f)],
-    [10.5, rgb(0x83319a)],
-    [17, rgb(0x442789)],
-    [30, rgb(0x1d1b67)],
-    [skyTop, rgb(0x0b1040)],
-  ]
+  const day = light === 1,
+    night = light === 2
+  const stops: [number, RGB][] = day
+    ? [
+        [0, rgb(0xd0eeff)],
+        [10, rgb(0x76c8f8)],
+        [35, rgb(0x398edf)],
+        [skyTop, rgb(0x1e58bc)],
+      ]
+    : night
+      ? [
+          [0, rgb(0x573c83)],
+          [10, rgb(0x212956)],
+          [30, rgb(0x0b153a)],
+          [skyTop, rgb(0x040921)],
+        ]
+      : [
+          [0, rgb(0xffc65c)],
+          [2.6, rgb(0xff9348)],
+          [4.6, rgb(0xf8615a)],
+          [7, rgb(0xc9437f)],
+          [10.5, rgb(0x83319a)],
+          [17, rgb(0x442789)],
+          [30, rgb(0x1d1b67)],
+          [skyTop, rgb(0x0b1040)],
+        ]
   function gradient(elevation: number) {
     const i = Math.max(
       1,
@@ -384,8 +361,16 @@ export function skyTexture() {
         const below = field[under * skyWidth + px]
         const lit = Math.min(1, Math.max(0, 0.45 + (here - below) * 6))
         const high = Math.min(1, elevation / 26)
-        const shade = mix(rgb(0xa8387f), rgb(0x3a2580), high)
-        const bright = mix(rgb(0xffb35a), rgb(0xe0559a), high)
+        const shade = day
+          ? rgb(0xc5def8)
+          : night
+            ? rgb(0x191939)
+            : mix(rgb(0xa8387f), rgb(0x3a2580), high)
+        const bright = day
+          ? rgb(0xffffff)
+          : night
+            ? rgb(0x484378)
+            : mix(rgb(0xffb35a), rgb(0xe0559a), high)
         const cover = here > 0.515 ? 1 : 0.6
         color = mix(color, mix(shade, bright, Math.round(lit * steps) / steps), cover)
       }
@@ -397,21 +382,27 @@ export function skyTexture() {
 
   const X = (azimuth: number) => skyWidth / 2 + azimuth * perDegree
   const Y = (elevation: number) => height - elevation * perDegree
-  for (let i = 0; i < 260; i++) {
-    const elevation = 20 + random() * 38
+  for (let i = 0; i < (day ? 0 : 260); i++) {
+    const elevation = night ? 6 + random() * 52 : 20 + random() * 38
     rect(random() * skyWidth, Y(elevation), 1, 1, random() < 0.3 ? '#ffffff' : '#b9b4ff99')
   }
   // The sun sits just left of the pitcher, cut by thin bands of haze.
-  const sun = { x: X(-6.2), y: Y(4), r: 1.75 * perDegree }
+  const sun = { x: X(light ? -12 : -6.2), y: Y(day ? 24 : night ? 12 : 4), r: 1.75 * perDegree }
   const halo = ctx.createRadialGradient(sun.x, sun.y, sun.r, sun.x, sun.y, sun.r * 5)
-  halo.addColorStop(0, '#ffe07a88')
+  halo.addColorStop(0, light ? '#e7f3ff77' : '#ffe07a88')
   halo.addColorStop(1, '#ffb04a00')
   ctx.fillStyle = halo
   ctx.fillRect(sun.x - 60, sun.y - 60, 120, 120)
   for (let dy = -Math.floor(sun.r); dy <= sun.r; dy++) {
-    if (dy > 0 && dy % 3 === 2) continue
+    if (!light && dy > 0 && dy % 3 === 2) continue
     const half = Math.sqrt(sun.r ** 2 - dy ** 2)
-    rect(sun.x - half, sun.y + dy, half * 2, 1, dy < -2 ? '#fff0a0' : dy < 4 ? '#ffe070' : '#ffc850')
+    rect(
+      sun.x - half,
+      sun.y + dy,
+      half * 2,
+      1,
+      light ? '#f0f7ff' : dy < -2 ? '#fff0a0' : dy < 4 ? '#ffe070' : '#ffc850',
+    )
   }
   // Distant ridge all around, then a hill with the tower.
   for (let px = 0; px < skyWidth; px++) {

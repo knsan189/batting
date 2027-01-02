@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Dialog } from '@base-ui/react/dialog'
 import { SlidersHorizontal, X } from 'lucide-react'
-import { defaults, hands, levels, profiles, sides, types } from '../game/practice'
+import { defaults, deliveries, lighting, hands, levels, profiles, sides, types } from '../game/practice'
 import { cameras } from '../render/cameras'
 import { useGameUI } from './store'
 
@@ -121,6 +121,34 @@ export function PracticeSettings() {
                 onChange={(e) => set({ ...draft, hand: +e.target.value })}
               >
                 {hands.map((name, i) => (
+                  <option key={name} value={i}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="sm:col-span-2">
+              투구 폼
+              <select
+                id="delivery"
+                value={draft.delivery}
+                onChange={(e) => set({ ...draft, delivery: +e.target.value })}
+              >
+                {deliveries.map(({ name }, i) => (
+                  <option key={name} value={i}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="sm:col-span-2">
+              경기장 시간대
+              <select
+                id="light"
+                value={draft.light}
+                onChange={(e) => set({ ...draft, light: +e.target.value })}
+              >
+                {lighting.map((name, i) => (
                   <option key={name} value={i}>
                     {name}
                   </option>

@@ -2,6 +2,19 @@ import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { advance, choose, types, coordinates, defaults, isLeft } from '../../src/game/practice.ts'
 const full = { balls: 3, strikes: 2 }
+test('delivery slots share the target and preserve the two handed release', () => {
+  for (const delivery of [0, 1, 2]) {
+    const p = choose({ ...defaults, delivery }, full, false)
+    for (const left of [false, true]) {
+      const pitch = { ...p, left }
+      const [x, y] = coordinates(pitch, -pitch.duration)
+      assert.equal(x, (left ? 1 : -1) * p.slot.x)
+      assert.equal(y, p.slot.y)
+      const [tx, ty] = coordinates(pitch, 0)
+      assert(Math.abs(tx - p.tx * 0.28) < 1e-8 && Math.abs(ty - (0.95 - p.ty * 0.28)) < 1e-8)
+    }
+  }
+})
 test('Count and foul rules', () => {
   for (const [input, end] of [
     ['볼', '볼넷'],

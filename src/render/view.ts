@@ -1,6 +1,6 @@
 import { Application, Graphics } from 'pixi.js'
 import { MathUtils } from 'three'
-import { render, project, fit, delivery, dimPitcher, pitchScreen, setCamera } from './field'
+import { render, project, fit, delivery, dimPitcher, pitchScreen, setCamera, updatePark } from './field'
 import { moveBat } from './bat'
 import { spinBall } from './ball'
 import { playback } from '../game/flight'
@@ -75,16 +75,30 @@ export function createView(app: Application) {
   resize()
   addEventListener('resize', resize)
 
-  function draw(game: Session, aim: Aim, now: number, mode: number) {
+  function draw(game: Session, aim: Aim, now: number, mode: number, light = 0) {
+    const inPlay = game.flight && game.elapsedFlight(now) >= 0
+    const pending = game.flight?.play && game.pending(now)
+    const counted = game.flight && (!inPlay || pending)
+    updatePark(
+      light,
+      game.hits -
+        (counted && (game.flight?.kind === '홈런' || (game.flight?.play && !game.flight.play.out))
+          ? 1
+          : 0),
+      game.atBats - (counted && (game.flight?.play || game.flight?.kind === '홈런') ? 1 : 0),
+      inPlay ? Math.round(game.flight!.carry) : 0,
+      reducedMotion.matches ? 0 : now,
+      !!inPlay && game.flight?.kind === '홈런',
+    )
     const nextFocus = cameras[mode] === focusCamera
     if (focus !== nextFocus) {
       focus = nextFocus
       resize()
     }
-    setCamera(mode, game.mirror, game.left)
+    setCamera(mode, game.mirror, game.left, game.current?.slot)
     const elapsed = game.playing ? now - game.release : -Infinity
     const { x: px, y: py } = aim
-    delivery(elapsed, game.left)
+    delivery(elapsed, game.left, game.current?.slot, game.displayCount.strikes > 0)
     if (game.current) spinBall(game.current, now)
     const arrival = game.current?.duration ?? 0
     dimPitcher(
@@ -96,10 +110,9 @@ export function createView(app: Application) {
 
     moveBat(
       game.playing ? now - game.swingAt : Infinity,
-      game.swing,
-      aim,
+      game.swing.impact,
       (x * 0.28) / u,
-      elapsed,
+      elapsed > arrival + 100 ? -Infinity : elapsed,
       game.mirror,
     )
     g.clear()
@@ -111,11 +124,23 @@ export function createView(app: Application) {
       const frame = Math.min(path.length - 1, (seconds * playback) / dt)
       const i = Math.floor(frame)
       const pos = path[i].clone().lerp(path[Math.min(i + 1, path.length - 1)], frame - i)
-      const f = Math.min(1, seconds / 0.32)
+      const foul = game.flight.kind.startsWith('파울')
+      const f = MathUtils.clamp(
+        (seconds - (foul ? 0 : 0.045)) / (foul ? 0.23 : game.flight.kind === '땅볼' ? 0.27 : 0.36),
+        0,
+        1,
+      )
       const time = seconds * playback
       // Watch the throw from the foul side, so that the runner does not cross the picture.
       const turn = play?.relay ? MathUtils.smoothstep(time, play.time, play.relay.release + 0.3) : 0
-      const trail = render(pos, f * f * (3 - 2 * f), azimuth + (-0.45 - azimuth) * turn, play, time)
+      const trail = render(
+        pos,
+        f * f * (3 - 2 * f),
+        azimuth + (-0.45 - azimuth) * turn,
+        play,
+        time,
+        game.flight.kind,
+      )
       if (seconds < 0.16) {
         const hit = project(path[0])
         const progress = seconds / 0.16

@@ -59,7 +59,8 @@ async function boot() {
     game.tick(now, aim, useGameUI.getState().options)
     publish(game, now)
     sound.update(game, now, useGameUI.getState().sound)
-    view.draw(game, aim, now, useGameUI.getState().options.camera)
+    const { camera, light } = useGameUI.getState().options
+    view.draw(game, aim, now, camera, light)
   })
 }
 

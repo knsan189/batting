@@ -1,6 +1,8 @@
 import * as T from 'three'
+import { deliveries } from '../game/practice'
 import { addFoulWalls } from './foulWalls'
 import { addGround, addOutfield, addSky } from './stadium'
+import { skyTexture } from './textures'
 import { addPlayers } from './fielders'
 import { fielders, held, type Play } from '../game/fielding'
 import { moundHeight } from './mound'
@@ -8,22 +10,42 @@ import { constrainCamera } from '../game/boundary'
 export const V = T.Vector3
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(50, 1, 0.02, 500)
-import { swingGroup } from './bat'
+import { batter } from './bat'
 import { ball, ballRadius } from './ball'
 import { cameras, focusCamera } from './cameras'
-scene.add(swingGroup)
+scene.add(batter)
 const renderer = new T.WebGLRenderer({ canvas: document.querySelector('#park')!, antialias: true })
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
 scene.background = new T.Color(0x241a44)
 scene.fog = new T.Fog(0x796987, 65, 320)
-const { dirt } = addGround(scene)
+const { dirt, grass } = addGround(scene)
 const sky = addSky(scene)
-const { fans, sparkle } = addOutfield(scene)
+const { fans, sparkle, update } = addOutfield(scene)
 addFoulWalls(scene, dirt, fans)
 scene.add(ball, new T.HemisphereLight(0xffffff, 0xe1cdd2, 2))
 const sun = new T.DirectionalLight(0xffe2c0, 2.3)
 sun.position.set(-4, 8, 3)
 scene.add(sun)
+let lighting = 0
+const skies = [sky.material.map]
+export function updatePark(
+  light: number,
+  hits: number,
+  atBats: number,
+  carry: number,
+  now: number,
+  celebrate: boolean,
+) {
+  if (light !== lighting) {
+    lighting = light
+    sky.material.map = skies[light] ??= skyTexture(light)
+    grass.color.setHex([0xffffff, 0xeaffd9, 0x9ab0c9][light])
+    dirt.color.setHex([0xffffff, 0xfff4e8, 0xb4afde][light])
+    sun.color.setHex([0xffe2c0, 0xfffef5, 0xc5dcff][light])
+    scene.fog!.color.setHex([0x796987, 0xa9cfeb, 0x27244c][light])
+  }
+  update(light, hits, atBats, carry, now, celebrate)
+}
 function blob(radius: number, opacity: number) {
   const mesh = new T.Mesh(
     new T.CircleGeometry(radius, 48),
@@ -36,6 +58,7 @@ function blob(radius: number, opacity: number) {
 const shadow = blob(0.105, 0.5)
 const base = new V()
 let releaseX = 0
+let releaseY = 1.8
 const landingHeight = moundHeight(0, fielders[0].z)
 const players = addPlayers(scene, blob)
 export const { delivery, dimPitcher } = players
@@ -62,7 +85,7 @@ export function fit(width: number, height: number, unit: number, centerY: number
   camera.aspect = width / height
 }
 // `mirror` is -1 for a left-handed batter, who stands on the other side.
-export function setCamera(mode: number, mirror: number, leftPitcher: boolean) {
+export function setCamera(mode: number, mirror: number, leftPitcher: boolean, slot = deliveries[0]) {
   const { landscape, portrait, side } = cameras[mode]
   focused = cameras[mode] === focusCamera
   const { width, height, centerY } = screen
@@ -73,7 +96,8 @@ export function setCamera(mode: number, mirror: number, leftPitcher: boolean) {
     // Centre the rubber and place the pitcher's feet in the upper third of the zone.
     base.set(0, focusCamera.eyeHeight, back)
     horizon = (centerY - (base.y - 0.95) * plateScale) / height
-    releaseX = leftPitcher ? 0.62 : -0.62
+    releaseX = leftPitcher ? slot.x : -slot.x
+    releaseY = slot.y
     return
   }
   horizon = width > height ? 0.31 : 0.37
@@ -95,11 +119,11 @@ function positionPitch(p: T.Vector3) {
   const lens = focusCamera.pitchPerspective
   const handScale = (1 + 17 / lens) / (1 + 17 / back)
   const handX = releaseX * pitcherScale * handScale
-  const handY = (landingHeight + 1.8 * pitcherScale - base.y) * handScale
+  const handY = (landingHeight + releaseY * pitcherScale - base.y) * handScale
   // Keep the same lens through the catch so an edge pitch doesn't veer outward.
   const gain = (1 - p.z / back) / (1 - p.z / lens)
   ball.position.x = (p.x - releaseX * remaining ** 2 + handX * remaining) * gain
-  ball.position.y = base.y + (p.y - base.y + (handY - (1.8 - base.y)) * remaining) * gain
+  ball.position.y = base.y + (p.y - base.y + (handY - (releaseY - base.y)) * remaining) * gain
 }
 // The long lens of the batting camera flattens the growth of an approaching ball. Size a pitch as if
 // it were seen from up close, and larger than life at the plate, so that it visibly comes nearer.
@@ -130,7 +154,14 @@ function pitchScale(z: number, delivery: boolean) {
 function flightScale(p: T.Vector3) {
   return Math.hypot(1, (3.5 * camera.position.distanceTo(p)) / (ballRadius * focal))
 }
-export function render(p?: T.Vector3, followAmount?: number, azimuth = 0, play?: Play, time = 0) {
+export function render(
+  p?: T.Vector3,
+  followAmount?: number,
+  azimuth = 0,
+  play?: Play,
+  time = 0,
+  kind = '',
+) {
   const delivery = followAmount === undefined
   // End an unhit pitch at the catcher's mitt, well before the camera.
   if (delivery && p && p.z >= 1.5) p = undefined
@@ -140,15 +171,31 @@ export function render(p?: T.Vector3, followAmount?: number, azimuth = 0, play?:
     ((-base.x * camera.projectionMatrix.elements[0]) / back) * (1 - follow)
   camera.projectionMatrix.elements[9] = (2 * horizon - 1) * (1 - follow)
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
-  swingGroup.visible = follow < 0.32
+  batter.visible = follow < 0.32
   camera.position.copy(base)
   camera.rotation.set(0, 0, 0)
   ball.visible = shadow.visible = !!p && !(play && held(play, time))
   if (p) {
     if (follow > 0) {
       const along = new V(Math.sin(azimuth), 0, -Math.cos(azimuth))
-      const target = p.clone().addScaledVector(along, -7)
-      target.y = Math.max(2.6, p.y + 1.4)
+      const zoom = play
+        ? T.MathUtils.smoothstep(time, play.time - 0.62, play.time) *
+          (1 - T.MathUtils.smoothstep(time, play.time, play.time + 0.7))
+        : 0
+      const homer = kind === '홈런',
+        ground = kind === '땅볼',
+        foul = kind.startsWith('파울')
+      const distance = homer
+        ? 10 + 3 * T.MathUtils.smoothstep(time, 0.6, 2.7)
+        : foul
+          ? 9
+          : ground
+            ? 6.4
+            : 7.5
+      const target = p.clone().addScaledVector(along, -distance + zoom * 1.25)
+      if (homer)
+        target.addScaledVector(new V(along.z, 0, -along.x), 3 * T.MathUtils.smoothstep(time, 0.45, 2.4))
+      target.y = Math.max(ground ? 2.2 : 2.6, p.y + (homer ? 3.4 : foul ? 2.3 : 1.4))
       camera.position.lerp(target, follow)
       constrainCamera(camera.position)
       const look = camera.position

@@ -52,8 +52,12 @@ function tone(audio: Audio, at: number, from: number, to: number, peak: number, 
 }
 
 // Power runs from 0 for a tip to 1 for the hardest contact. Clean hits ring, mishits thud.
-export function crack(audio: Audio, at: number, power: number, clean: boolean) {
+export function crack(audio: Audio, at: number, power: number, clean: boolean, location = '스윗스팟') {
   const level = 0.25 + 0.75 * power
+  const edge = location === '배트 끝'
+  const wood = edge ? 1730 : location === '스윗스팟' ? 960 : 370
+  tone(audio, at + 0.003, wood, wood * 0.72, 0.15 * level, edge ? 0.085 : 0.045)
+  if (clean) burst(audio, at + 0.085, 'bandpass', 1450, 1.2, 0.14 * level, 0.006, 0.14)
   burst(audio, at, 'highpass', clean ? 1700 : 900, 0.7, 0.4 * level, 0.001, clean ? 0.045 : 0.03)
   tone(audio, at, clean ? 1150 : 620, clean ? 980 : 480, 0.34 * level, clean ? 0.13 : 0.06)
   if (clean) tone(audio, at, 2350, 2100, 0.16 * level, 0.07)
@@ -64,12 +68,34 @@ export function whoosh(audio: Audio, at: number) {
   frequency.exponentialRampToValueAtTime(1500, at + 0.08)
   frequency.exponentialRampToValueAtTime(450, at + 0.2)
 }
-export function mitt(audio: Audio, at: number) {
-  burst(audio, at, 'lowpass', 1500, 0.8, 0.6, 0.001, 0.06)
-  tone(audio, at, 170, 75, 0.6, 0.1)
+export function pass(audio: Audio, at: number, speed: number) {
+  const ratio = speed / 150
+  const air = burst(audio, at, 'bandpass', 490 * ratio, 1.7, 0.31 * ratio, 0.048, 0.058)
+  air.exponentialRampToValueAtTime(1850 * ratio, at + 0.05)
+  air.exponentialRampToValueAtTime(420, at + 0.106)
+}
+export function mitt(audio: Audio, at: number, speed = 135) {
+  burst(audio, at, 'lowpass', 12 * speed, 0.8, 0.6, 0.001, 0.06)
+  tone(audio, at, speed + 45, 75, 0.6, 0.1)
+  burst(audio, at + 0.012, 'bandpass', 2400, 1.1, 0.23, 0.001, 0.035)
 }
 export function cheer(audio: Audio, at: number, strength: number) {
   const hold = 1.4 + 2.4 * strength
+  if (strength > 0.6) {
+    // Two delayed banks of applause from the opposite stands.
+    for (let i = 0; i < 18; i++)
+      burst(
+        audio,
+        at + 0.44 + i * 0.102 + Math.random() * 0.045,
+        'bandpass',
+        1250 + Math.random() * 900,
+        0.9,
+        0.13,
+        0.002,
+        0.058,
+      )
+    burst(audio, at + 0.9, 'bandpass', 780, 1, 0.45, 0.28, hold * 0.65)
+  }
   for (const [frequency, level] of [
     [520, 0.5],
     [1150, 0.42],

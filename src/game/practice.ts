@@ -64,7 +64,15 @@ export const levels = [
 ]
 export const hands = ['타석마다', '오른손', '왼손']
 export const sides = ['우타석', '좌타석']
+export const deliveries = [
+  { name: '오버핸드', x: 0.62, y: 1.8, tempo: 1 },
+  { name: '사이드암', x: 1.19, y: 1.31, tempo: 0.9 },
+  { name: '언더핸드', x: 1.31, y: 0.32, tempo: 1.15 },
+]
+export const lighting = ['노을', '낮', '야간']
 export const defaults = {
+  delivery: 0,
+  light: 0,
   profile: 0,
   hand: 0,
   bats: 0,
@@ -115,17 +123,23 @@ export function choose(o: Options, c: Count, left = false) {
     if (horizontal) tx = (x || Math.sign(type.run) * (left ? -1 : 1)) * (1.06 + Math.random() * 0.26)
     else ty = (y || (Math.random() < 0.75 ? 1 : -1)) * (1.36 + Math.random() * 0.31)
   }
-  return { type, kmh, duration, pace, tx, ty, left }
+  return { type, kmh, duration, pace, tx, ty, left, slot: deliveries[o.delivery] ?? deliveries[0] }
 }
 export type Pitch = ReturnType<typeof choose>
 export function coordinates(p: Pitch, offset: number) {
   const t = 1 + offset / p.duration
+  const slot = p.slot ?? deliveries[0]
+  // Share the early fastball path. Fade the correction out before contact so
+  // each pitch retains its original location and velocity at the plate.
+  const early = Math.max(0, 1 - t)
   const curve = t * (1 - t) * (1 + p.type.late * t)
+  const tunnel = (0.42 + p.type.late) * early ** 2
+  const drop = p.type.drop - Math.max(0, p.type.drop - 0.42) * tunnel
   // The release point and the horizontal break both follow the throwing arm.
   const side = p.left ? -1 : 1
   return [
-    0.28 * p.tx * t - side * (p.type.run * curve + 0.62 * (1 - t) ** 2),
-    1.8 + (0.95 - 0.28 * p.ty - 1.8) * t + p.type.drop * curve,
+    0.28 * p.tx * t - side * (p.type.run * curve * (1 - tunnel) + slot.x * (1 - t) ** 2),
+    slot.y + (0.95 - 0.28 * p.ty - slot.y) * t + drop * curve,
     17 * (t - 1),
   ] as const
 }

@@ -12,7 +12,10 @@ function inlineArtwork(): Plugin {
       if (!id.includes('/src/assets/') || !id.endsWith('.png')) return
       const image = sharp(id)
       const { width, height } = await image.metadata()
-      if (/(?:pitcher|fielding|fielder-run)\.png$/.test(id) && (width !== 1536 || height !== 1024)) {
+      if (
+        /(?:batter|pitcher(?:-motion|-slots)?|fielding|fielder-run)\.png$/.test(id) &&
+        (width !== 1536 || height !== 1024)
+      ) {
         this.error(`Expected six 512px sprite cells in ${id}`)
       }
       const data = await image.webp({ lossless: true }).toBuffer()

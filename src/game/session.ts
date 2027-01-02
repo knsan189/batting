@@ -181,7 +181,7 @@ export class Session {
     this.swing = swingPath(
       x * this.mirror + drift.x,
       y - drift.y,
-      clamp(error / 96) * 1.12,
+      clamp(error / 96) * 1.12 + 0.048 * clamp(tx * this.mirror),
       90 - 54 * clamp(error / 85),
       (17 * shift) / duration,
     )
@@ -193,6 +193,7 @@ export class Session {
     contact.velocity.multiplyScalar(power * exitBonus(this.grades.timing, this.grades.pci))
     levelOut(contact.velocity, level)
     contact.velocity.x *= this.mirror
+    contact.sidespin *= this.mirror
     this.flight = simulateFlight(this.point(contact.ms), contact)
     const { kind, speed, angle } = this.flight
     this.best =

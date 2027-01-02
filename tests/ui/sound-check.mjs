@@ -22,6 +22,7 @@ test('sound', async ({ page: p, context }) => {
       clean: (a) => synth.crack(a, 0, 1, true),
       weak: (a) => synth.crack(a, 0, 0.1, false),
       whoosh: (a) => synth.whoosh(a, 0),
+      pass: (a) => synth.pass(a, 0, 155),
       mitt: (a) => synth.mitt(a, 0),
       cheer: (a) => synth.cheer(a, 0, 1),
       ambience: (a) => synth.ambience(a),
@@ -91,7 +92,7 @@ test('sound', async ({ page: p, context }) => {
     })
   }
   assert.equal(await at(500), 2, 'ambience')
-  assert.equal(await p.evaluate(() => window.contexts[0].state), 'running')
+  await p.waitForFunction(() => window.contexts[0].state === 'running', null, { timeout: 4000 })
   assert.equal(await at(plate - 95), 0)
   await p.mouse.move(450, 366)
   await p.evaluate((t) => (window.clock = t), plate - 90)
@@ -108,8 +109,9 @@ test('sound', async ({ page: p, context }) => {
   await p.click('#start')
   await at(plate + 100)
   const next = plate + 95 + plate
+  assert.equal(await at(next - 65), 1, 'incoming pitch')
   assert.equal(await at(next + 89 - 10), 0)
-  assert.equal(await at(next + 100), 2, 'mitt')
+  assert.equal(await at(next + 100), 3, 'mitt')
   assert.equal(await at(next + 150), 0)
   assert.equal(await p.evaluate(() => window.contexts.length), 1)
   await p.reload()

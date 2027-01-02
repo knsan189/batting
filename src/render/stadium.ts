@@ -92,7 +92,7 @@ export function addGround(scene: T.Scene) {
   slab(0, -38.8, 0.45, 0.45, white, Math.PI / 4)
   slab(0, 0, 0.43, 0.22, white)
   slab(0, 0.11, 0.304, 0.304, white, Math.PI / 4)
-  return { dirt }
+  return { dirt, grass }
 }
 
 export function addSky(scene: T.Scene) {
@@ -187,7 +187,9 @@ export function addOutfield(scene: T.Scene) {
     scene.add(object)
   }
   const steel = plain(0x2b2350)
-  place(new T.Mesh(new T.PlaneGeometry(24, 10), flat(scoreboardTexture())), 15, to + 1.5, top + 6)
+  const board = flat(scoreboardTexture())
+  let last = ''
+  place(new T.Mesh(new T.PlaneGeometry(24, 10), board), 15, to + 1.5, top + 6)
   for (const offset of [-2.6, 2.6])
     place(new T.Mesh(new T.BoxGeometry(0.8, top + 2, 0.8), steel), 15 + offset, to + 2, (top + 2) / 2)
 
@@ -235,8 +237,23 @@ export function addOutfield(scene: T.Scene) {
     scene.add(group)
     return group
   })
+  const crowd = [fans, crowdTexture(2), crowdTexture(0, true), crowdTexture(2, true)]
   return {
     fans,
+    update(light: number, hits: number, atBats: number, carry: number, now: number, celebrate: boolean) {
+      const key = hits + '/' + atBats + '/' + carry
+      if (last !== key) {
+        last = key
+        board.map?.dispose()
+        board.map = scoreboardTexture(
+          'HITS  ' + hits + ' / ' + atBats,
+          carry ? carry + ' M' : 'NIGHT BAT',
+        )
+      }
+      glow.opacity = light === 1 ? 0.06 : light === 2 ? 1 : 0.62
+      lamps.color.setHex(light === 1 ? 0x989db5 : 0xffffff)
+      seating.map = crowd[(celebrate ? 2 : 0) + (Math.floor(now / (celebrate ? 150 : 570)) % 2)]
+    },
     sparkle(now: number) {
       flashes.forEach((group, i) => {
         const phase = (now / 1900 + i / flashes.length) % 1

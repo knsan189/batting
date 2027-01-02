@@ -1,112 +1,52 @@
 import * as T from 'three'
+import url from '../assets/batter.png'
+import { loadAtlas, sheet } from './animation/SpriteAnimator'
 
-import type { Aim } from '../game/session'
-import { profile, type Swing } from '../game/bat'
-import { batTexture, toonRamp } from './textures'
-const up = new T.Vector3(0, 1, 0)
-const forward = new T.Vector3(0, 0, 1)
-const bat = new T.Group()
-const length = profile[profile.length - 1][1]
-function lathe(shape: number[][]) {
-  const geometry = new T.LatheGeometry(
-    shape.map(([r, y]) => new T.Vector2(r, y)),
-    32,
-  )
-  // LatheGeometry spaces V by point. Use the distance along the bat instead.
-  const { position, uv } = geometry.attributes
-  for (let i = 0; i < position.count; i++) uv.setY(i, position.getY(i) / length)
-  return geometry
+// Hands, bat and body share one drawing. The anchors compensate for changes
+// in the stance. PCI and collision detection remain independent of the artwork.
+const atlas = loadAtlas(url)
+const right = sheet(atlas, [
+  [240, 469],
+  [225, 474],
+  [240, 469],
+  [202, 479],
+  [194, 478],
+  [219, 479],
+])
+const left = right.map(({ material, center }) => {
+  const map = material.map!.clone()
+  map.offset.x += map.repeat.x
+  map.repeat.x *= -1
+  return {
+    material: new T.SpriteMaterial({ map, alphaTest: 0.15 }),
+    center: new T.Vector2(1 - center.x, center.y),
+  }
+})
+export const batter = new T.Sprite(right[0].material)
+const shade = new T.Mesh(
+  new T.CircleGeometry(1, 32),
+  new T.MeshBasicMaterial({ color: 0x140f27, transparent: true, opacity: 0.34, depthWrite: false }),
+)
+shade.position.set(0, 0.003, -0.002)
+shade.scale.set(0.29, 0.041, 1)
+batter.add(shade)
+
+export function swingFrame(ms: number, impact: number, elapsed: number) {
+  if (ms <= 0 || !Number.isFinite(ms)) return elapsed < -470 ? 0 : elapsed < -70 ? 1 : 2
+  const after = ms - impact
+  if (after < -32) return 2
+  if (after < 38) return 3
+  if (after < 112) return 4
+  if (after < 305) return 5
+  return 0
 }
-bat.add(
-  new T.Mesh(
-    lathe(profile),
-    new T.MeshToonMaterial({ map: batTexture(length), gradientMap: toonRamp() }),
-  ),
-)
-// An enlarged shell seen from the inside draws a dark outline like the one on the pitcher.
-const outline = 0.0055
-bat.add(
-  new T.Mesh(
-    lathe(
-      profile.map(([r, y], i) => [
-        r && r + outline,
-        y + (i < 2 ? -outline : i > profile.length - 3 ? outline : 0),
-      ]),
-    ),
-    new T.MeshBasicMaterial({ color: 0x1d1024, side: T.BackSide, fog: false }),
-  ),
-)
-
-// World-space ribbon between successive barrel positions.
-const count = 14
-const positions = new T.BufferAttribute(new Float32Array(count * 6), 3)
-const geometry = new T.BufferGeometry()
-geometry.setAttribute('position', positions)
-const indices: number[] = []
-for (let i = 2; i < count * 2; i += 2) indices.push(i - 2, i - 1, i, i, i - 1, i + 1)
-geometry.setIndex(indices)
-const ribbon = new T.Mesh(
-  geometry,
-  new T.MeshBasicMaterial({
-    color: 0xffeeba,
-    transparent: true,
-    opacity: 0.21,
-    side: T.DoubleSide,
-    depthWrite: false,
-  }),
-)
-ribbon.frustumCulled = false
-export const swingGroup = new T.Group()
-swingGroup.add(bat, ribbon)
-
-export function moveBat(
-  ms: number,
-  path: Swing,
-  { x, y }: Aim,
-  halfWidth: number,
-  elapsed: number,
-  mirror: number,
-) {
-  // Everything below works on a right-handed swing. The group flips it for left-handers.
-  swingGroup.scale.x = mirror
-  const aim = { x: x * mirror, y }
-  const { pose, point, axis, impact } = path
-  // Leave room beside the zone even when aiming across the plate. On phones,
-  // limit lateral hand travel and stand the barrel up to clear the screen edge.
-  const narrow = 1 - T.MathUtils.smoothstep(halfWidth, 0.76, 1.27)
-  function sample(t: number) {
-    pose(t, aim)
-    const ready =
-      1 -
-      T.MathUtils.smoothstep(t, 0, impact * 0.7) +
-      T.MathUtils.smoothstep(t, impact + 204, impact + 379)
-    point.x += ready * (-0.08 + narrow * (0.12 - 0.032 * aim.x))
-    point.z -= ready * narrow * 0.16
-    axis.applyAxisAngle(forward, -ready * narrow * (0.36 - 0.023 * aim.x))
-    // Sample the windup at the same instant as each segment of the trail.
-    if (ready && Number.isFinite(elapsed)) {
-      const phase = Number.isFinite(ms) ? elapsed - ms + t : elapsed
-      const load = T.MathUtils.smoothstep(phase, -710, -95) * (1 - T.MathUtils.smoothstep(phase, 0, 420))
-      const waggle = Math.sin(phase * 0.011) * (1 - T.MathUtils.smoothstep(phase, -400, 0))
-      point.y += ready * (0.055 * load + 0.012 * waggle)
-      point.z += ready * 0.055 * load
-      axis.applyAxisAngle(up, ready * 0.18 * load)
-      axis.applyAxisAngle(forward, -ready * (1 - 0.7 * narrow) * (0.17 * load + 0.048 * waggle))
-    }
-  }
-  sample(ms)
-  bat.position.copy(point)
-  bat.quaternion.setFromUnitVectors(up, axis)
-  ribbon.visible = ms > impact * 0.42 && ms < impact + 154
-  if (!ribbon.visible) return
-  ribbon.material.opacity = 0.24 * (1 - T.MathUtils.smoothstep(ms, impact + 18, impact + 154))
-  for (let i = 0; i < count; i++) {
-    const f = i / (count - 1)
-    sample(ms - 46 * f)
-    for (let k = 0; k < 2; k++) {
-      const r = 0.72 + (k - 0.5) * 0.21 * (1 - f)
-      positions.setXYZ(i * 2 + k, point.x + r * axis.x, point.y + r * axis.y, point.z + r * axis.z)
-    }
-  }
-  positions.needsUpdate = true
+export function moveBat(ms: number, impact: number, halfWidth: number, elapsed: number, mirror: number) {
+  const pose = (mirror < 0 ? left : right)[swingFrame(ms, impact, elapsed)]
+  batter.material = pose.material
+  batter.center.copy(pose.center)
+  const wide = T.MathUtils.smoothstep(halfWidth, 0.7, 1.26)
+  const size = 1.42 + 0.68 * wide
+  batter.scale.setScalar(size)
+  // The barrel sits 210 pixels above the feet in the contact drawing.
+  batter.position.set(-mirror * (0.656 + 0.21 * wide), 0.95 - (size * 210) / 512, -0.01)
 }

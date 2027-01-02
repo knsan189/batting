@@ -25,11 +25,11 @@ export function simulateFlight(contact: V, hit: Collision) {
     landed = -1,
     airborne = Infinity
   // SI units, quadratic drag and backspin lift perpendicular to velocity.
-  const spin = new V(-Math.cos(azimuth), 0, -Math.sin(azimuth))
+  const spin = new V(-0.045 * Math.cos(azimuth), hit.sidespin ?? 0, -0.045 * Math.sin(azimuth))
   for (let i = 1; i <= 1440; i++) {
     const accel = velocity.clone().multiplyScalar(-0.0048 * velocity.length())
     accel.y -= 9.81
-    if (landed < 0) accel.addScaledVector(spin.clone().cross(velocity), -0.045)
+    if (landed < 0) accel.sub(spin.clone().cross(velocity))
     velocity.addScaledVector(accel, dt)
     prev.copy(p)
     p.addScaledVector(velocity, dt)

@@ -22,7 +22,7 @@ test('The pitching rubber is level and the front slope drops one inch per foot',
 })
 
 test('Pitch frames change at release-relative boundaries and rewind', () => {
-  expect([-Infinity, -720, -360, -85, 65, 420, 0].map(deliveryFrame)).toEqual([0, 1, 2, 3, 4, 5, 3])
+  expect([-Infinity, -720, -360, -85, 65, 420, 0].map(deliveryFrame)).toEqual([0, 2, 4, 6, 8, 10, 7])
 })
 
 test('Atlas frames share the image without changing adjacent UVs or foot anchors', () => {

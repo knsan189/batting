@@ -1,5 +1,15 @@
 import { create } from 'zustand'
-import { defaults, hands, levels, profiles, sides, types, type Options } from '../game/practice'
+import {
+  defaults,
+  deliveries,
+  lighting,
+  hands,
+  levels,
+  profiles,
+  sides,
+  types,
+  type Options,
+} from '../game/practice'
 import { cameras } from '../render/cameras'
 import type { Session } from '../game/session'
 
@@ -32,6 +42,8 @@ function readOptions(): Options {
       return {
         ...defaults,
         ...saved,
+        delivery: deliveries[saved.delivery] ? saved.delivery : 0,
+        light: lighting[saved.light] ? saved.light : 0,
         hand: hands[saved.hand] ? saved.hand : defaults.hand,
         bats: sides[saved.bats] ? saved.bats : defaults.bats,
         camera: cameras[saved.camera] ? saved.camera : defaults.camera,

@@ -137,13 +137,18 @@ export function collide(path: Swing, offset: number, pitch: (ms: number) => T.Ve
     if (closing <= 0) return
     // Effective mass and restitution fall off away from the sweet spot.
     const quality = Math.exp(-((height - sweet) ** 2) / 0.023)
-    const mass = 0.21 + 0.52 * quality
+    const mass = 0.18 + 0.55 * quality
     const impulse = ((1.22 + 0.3 * quality) * closing) / (1 + 0.145 / mass)
     const velocity = incoming.clone().addScaledVector(normal, impulse)
     velocity.lerp(batV, 0.055).clampLength(0, 55)
     const location =
       height < 0.31 ? '손잡이' : height < 0.59 ? '배트 안쪽' : height > 0.78 ? '배트 끝' : '스윗스팟'
-    return { ms, velocity, location, height, quality }
+    // Glancing impacts transfer less energy and add lateral spin. The sign
+    // reverses for the other batter along with the exit velocity.
+    const offsetFromSweet = T.MathUtils.clamp((height - sweet) / 0.19, -1, 1)
+    const sidespin = offsetFromSweet * (1 - quality) * 0.085
+    velocity.multiplyScalar(1 - 0.09 * (1 - quality))
+    return { ms, velocity, location, height, quality, sidespin }
   }
   // Real contact always wins. Only rescue a near miss if it deflects into foul territory.
   const margin = 0.004
