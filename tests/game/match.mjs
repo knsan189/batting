@@ -38,6 +38,32 @@ test('release timing controls location once per pitch from the mound', () => {
   }
 })
 
+test('high breaking pitches amplify release misses but keep the original aim', () => {
+  function miss(type, cell, offset) {
+    const m = new Match(defaults, { random: () => 0.75 })
+    m.state.bottom = true
+    m.resumeHalf(0)
+    m.input('away', 0, { kind: 'pitch', type, cell })
+    const c = m.state.control
+    m.input('away', c.target + offset, { kind: 'release' })
+    const p = m.game.current
+    expect(p.aimY).toBe(c.y)
+    return [p.tx - c.x, p.ty - c.y]
+  }
+  for (const type of defaults.picks) {
+    expect(miss(type, 2, 0)).toEqual([0, 0])
+    const center = miss(type, 12, 150)
+    for (const [cell, penalty] of [
+      [2, 0.4],
+      [7, 0.2],
+      [17, 0],
+    ]) {
+      const factor = type === 0 || type === 2 ? 1 : 1 + penalty
+      miss(type, cell, 150).forEach((value, i) => expect(value).toBeCloseTo(center[i] * factor))
+    }
+  }
+})
+
 test('two lineups play through nine innings with live swings and pitch calls', () => {
   const m = new Match(defaults, { random: seededRandom() })
   let now = 0

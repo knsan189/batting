@@ -50,6 +50,28 @@ test('5760 pitch combinations', () => {
             )
           }
 })
+test('high targets reduce extra vertical break without moving the endpoints or lateral path', () => {
+  for (const type of types) {
+    const p = { type, duration: 800, tx: 0, ty: -0.83, left: false }
+    const midpoint = (aimY) => coordinates({ ...p, aimY }, -400)
+    const [x, y] = midpoint(0)
+    const baseline = (1.8 + 0.95 - 0.28 * p.ty) / 2 + (0.42 * (1 + type.late / 2)) / 4
+    const loss = ['투심', '커브', '체인지업'].includes(type.name) ? 0.3 : 0
+    for (const [aimY, scale] of [
+      [0.83, 0],
+      [-0.83, 0.5],
+      [-1.66, 1],
+      [-2, 1],
+    ]) {
+      const [mx, my] = midpoint(aimY)
+      assert.equal(mx, x)
+      assert(Math.abs(my - y + (y - baseline) * loss * scale) < 1e-9, type.name)
+      for (const offset of [-800, 0])
+        assert.deepEqual(coordinates({ ...p, aimY }, offset), coordinates(p, offset))
+    }
+    assert.deepEqual(coordinates(p, -400), midpoint(p.ty))
+  }
+})
 test('Mirrored trajectories and pitch selection', () => {
   // A left-hander is the mirror image of a right-hander, with the same speed and drop.
   for (const type of types) {

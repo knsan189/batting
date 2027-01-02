@@ -9,15 +9,19 @@ export const releaseWindows = [
 // Left-handers mirror them. Speeds are in km/h.
 // Drop is in metres and close to real pitches: gravity plus the lift or push of the spin. `late` moves
 // the break towards the plate; much of it makes the height of a pitch impossible to read.
+// High targets weaken sinker-like two-seamers, curves and changeups. Other
+// breaking pitches only become harder to locate on an imperfect release.
+const highBreak = { loss: 0.3, spread: 0.4 }
+const highControl = { loss: 0, spread: 0.4 }
 export const types = [
   { name: '포심', min: 145, max: 158, run: -0.1, drop: 0.42, late: 0 },
-  { name: '투심', min: 138, max: 150, run: -0.48, drop: 0.68, late: 0.05 },
+  { name: '투심', min: 138, max: 150, run: -0.48, drop: 0.68, late: 0.05, high: highBreak },
   { name: '커터', min: 135, max: 147, run: 0.25, drop: 0.66, late: 0.1 },
-  { name: '슬라이더', min: 128, max: 142, run: 0.53, drop: 0.92, late: 0.15 },
-  { name: '커브', min: 110, max: 128, run: 0.29, drop: 1.5, late: 0.08 },
-  { name: '체인지업', min: 120, max: 135, run: -0.35, drop: 0.88, late: 0.1 },
-  { name: '스플리터', min: 130, max: 145, run: -0.12, drop: 0.92, late: 0.2 },
-  { name: '스위퍼', min: 125, max: 138, run: 0.88, drop: 0.95, late: 0.1 },
+  { name: '슬라이더', min: 128, max: 142, run: 0.53, drop: 0.92, late: 0.15, high: highControl },
+  { name: '커브', min: 110, max: 128, run: 0.29, drop: 1.5, late: 0.08, high: highBreak },
+  { name: '체인지업', min: 120, max: 135, run: -0.35, drop: 0.88, late: 0.1, high: highBreak },
+  { name: '스플리터', min: 130, max: 145, run: -0.12, drop: 0.92, late: 0.2, high: highControl },
+  { name: '스위퍼', min: 125, max: 138, run: 0.88, drop: 0.95, late: 0.1, high: highControl },
 ]
 export const profiles = [
   { name: '균형형', mix: [0, 1, 2, 3, 4, 5, 6, 7], scatter: 0.77 },
@@ -132,7 +136,11 @@ export function choose(o: Options, c: Count, left = false, random = Math.random)
   }
   return { type, kmh, duration, pace, tx, ty, left, slot: deliveries[o.delivery] ?? deliveries[0] }
 }
-export type Pitch = ReturnType<typeof choose>
+// Manual pitches keep the intended height even if the release misses.
+export type Pitch = ReturnType<typeof choose> & { aimY?: number }
+export function highTarget(y: number) {
+  return Math.max(0, Math.min(1, -y / 1.66))
+}
 export function coordinates(p: Pitch, offset: number) {
   const t = 1 + offset / p.duration
   const slot = p.slot ?? deliveries[0]
@@ -141,7 +149,10 @@ export function coordinates(p: Pitch, offset: number) {
   const early = Math.max(0, 1 - t)
   const curve = t * (1 - t) * (1 + p.type.late * t)
   const tunnel = (0.42 + p.type.late) * early ** 2
-  const drop = p.type.drop - Math.max(0, p.type.drop - 0.42) * tunnel
+  const loss = (p.type.high?.loss ?? 0) * highTarget(p.aimY ?? p.ty)
+  // Retain the four-seam baseline and reduce only the extra vertical break.
+  const extra = Math.max(0, p.type.drop - 0.42)
+  const drop = p.type.drop - extra * (tunnel + (1 - tunnel) * loss)
   // The release point and the horizontal break both follow the throwing arm.
   const side = p.left ? -1 : 1
   return [

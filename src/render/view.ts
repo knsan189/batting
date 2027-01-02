@@ -115,7 +115,7 @@ export function createView(app: Application) {
       focus = nextFocus
       resize()
     }
-    setCamera(mode, game.mirror, game.left, game.current?.slot)
+    setCamera(mode, game.mirror, game.left, game.current)
     const elapsed = game.playing ? now - game.release : -Infinity
     const { x: px, y: py } = aim
     delivery(elapsed, game.left, game.current?.slot, game.displayCount.strikes > 0)

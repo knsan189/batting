@@ -18,7 +18,7 @@ test('focus separates high and low fastballs while keeping the plate aligned', a
       import { fielders } from './src/game/fielding'
       import { Vector3 } from 'three'
       import { project } from './src/render/field'
-      import { defaults } from './src/game/practice'
+      import { defaults, types } from './src/game/practice'
       import { Session } from './src/game/session'
       async function setup(){
         const app=new Application()
@@ -40,9 +40,9 @@ test('focus separates high and low fastballs while keeping the plate aligned', a
           const shoes=ms?[132,335]:[126,335]
           return {y:position.y,z:position.z,edges:shoes.map(x=>-mirror*position.x-(x/512-anchor)*scale.x)}
         }
-        window.sample=(focus,ty,progress,left,tx=0,straight=false,pending=false)=>{
+        window.sample=(focus,ty,progress,left,tx=0,straight=false,pending=false,type=fastball.name)=>{
           const pitch=game.current
-          pitch.type=straight ? {...fastball,run:0,drop:0} : fastball
+          pitch.type=straight ? {...fastball,run:0,drop:0} : types.find(p=>p.name===type)
           pitch.ty=ty
           pitch.tx=tx
           pitch.left=game.left=left
@@ -164,6 +164,21 @@ test('focus separates high and low fastballs while keeping the plate aligned', a
       else expect(low.y - high.y).toBeGreaterThan(originalGap * 1.4)
       if (focus) {
         expect(low.y - high.y).toBeGreaterThan(0.6 * low.u)
+        for (const type of ['커브', '스플리터']) {
+          const height = async (ty, t) => {
+            const point = await sample(ty, t, false, 0, false, false, type)
+            return point.y / point.u
+          }
+          const strike = 2.6 / 3
+          const chase = 1.5
+          const gap = async (t) =>
+            ((await height(chase, t)) - (await height(strike, t))) / (chase - strike)
+          expect(await height(chase, 0)).toBeCloseTo(release.y / release.u)
+          expect(await gap(0.5)).toBeGreaterThan(0.55)
+          expect(await gap(0.75)).toBeGreaterThan(0.7)
+          expect(await height(strike, 1)).toBeCloseTo(strike)
+          expect(await height(chase, 1)).toBeCloseTo(chase)
+        }
         const leftLow = await sample(2.6 / 3, 0.5, true)
         expect(leftLow.x).toBeCloseTo(-low.x)
         const late = await sample(0, 0.75)

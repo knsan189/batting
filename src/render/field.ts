@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { deliveries } from '../game/practice'
+import { deliveries, type Pitch } from '../game/practice'
 import { addFoulWalls } from './foulWalls'
 import { addGround, addOutfield, addSky } from './stadium'
 import { skyTexture } from './textures'
@@ -62,6 +62,7 @@ const shadow = blob(0.105, 0.5)
 const base = new V()
 let releaseX = 0
 let releaseY = 1.8
+let focusPlateY: number | undefined
 const landingHeight = moundHeight(0, fielders[0].z)
 const players = addPlayers(scene, blob)
 const runners = baseRunners(scene, blob)
@@ -94,7 +95,7 @@ export function fit(width: number, height: number, unit: number, centerY: number
   camera.aspect = width / height
 }
 // `mirror` is -1 for a left-handed batter, who stands on the other side.
-export function setCamera(mode: number, mirror: number, leftPitcher: boolean, slot = deliveries[0]) {
+export function setCamera(mode: number, mirror: number, leftPitcher: boolean, pitch?: Pitch) {
   const { landscape, portrait, side } = cameras[mode]
   focused = cameras[mode] === focusCamera
   const { width, height, centerY } = screen
@@ -102,6 +103,11 @@ export function setCamera(mode: number, mirror: number, leftPitcher: boolean, sl
   ballPerspective = focused ? focusCamera.ballPerspective : 4
   pitcherScale = focused ? focusCamera.pitcherScale : 1
   if (focused) {
+    const slot = pitch?.slot ?? deliveries[0]
+    focusPlateY =
+      pitch && (pitch.type.name === '커브' || pitch.type.name === '스플리터')
+        ? 0.95 - 0.28 * pitch.ty
+        : undefined
     // Centre the rubber and place the pitcher's feet in the upper third of the zone.
     base.set(0, focusCamera.eyeHeight, back)
     horizon = (centerY - (base.y - 0.95) * plateScale) / height
@@ -133,6 +139,12 @@ function positionPitch(p: T.Vector3) {
   const gain = (1 - p.z / back) / (1 - p.z / lens)
   ball.position.x = (p.x - releaseX * remaining ** 2 + handX * remaining) * gain
   ball.position.y = base.y + (p.y - base.y + (handY - (releaseY - base.y)) * remaining) * gain
+  // Separate low strikes from chase pitches earlier in the batter's view.
+  // Blend at the ball's current depth, fading out at the hand and plate.
+  if (focusPlateY !== undefined && remaining > 0 && remaining < 1) {
+    const target = base.y + (focusPlateY - base.y) * (1 - p.z / back)
+    ball.position.y = T.MathUtils.lerp(ball.position.y, target, 1.4 * remaining * (1 - remaining))
+  }
 }
 // The long lens of the batting camera flattens the growth of an approaching ball. Size a pitch as if
 // it were seen from up close, and larger than life at the plate, so that it visibly comes nearer.

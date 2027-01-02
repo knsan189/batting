@@ -1,5 +1,5 @@
 import { Session, type Aim } from './session'
-import { types, defaults, releaseWindows, type Options } from './practice'
+import { types, defaults, highTarget, releaseWindows, type Options } from './practice'
 import type { SwingType } from './judge'
 import { planCpuSwing, type PlannedSwing } from './cpu'
 import { newScore, scorePlay, finishHalf } from './score'
@@ -137,6 +137,7 @@ export class Match {
     if (s.bullpen) s.bullpen.cell = cell
     p.tx = (2 - (cell % 5)) * 0.64
     p.ty = (Math.floor(cell / 5) - 2) * 0.83
+    p.aimY = p.ty
     s.control = {
       start: now,
       target: 600 + Math.round(this.random() * 200),
@@ -160,7 +161,8 @@ export class Match {
     c.grade = releaseWindows.find(({ ms }) => errorMs <= ms)?.grade ?? '나쁨'
     const miss = Math.min(1, Math.max(0, errorMs - releaseWindows[0].ms) / 285)
     const fatigue = s.bullpen ? 0 : Math.min(0.23, Math.max(0, game.total - 65) * 0.004)
-    const spread = miss * (0.65 + fatigue)
+    const penalty = (p.type.high?.spread ?? 0) * highTarget(c.y)
+    const spread = miss * (0.65 + fatigue) * (1 + penalty)
     const jitter = () => this.random() + this.random() - 1
     p.tx = c.x + spread * jitter()
     p.ty = c.y + spread * (1.5 * Math.sign(delta) + jitter() * 0.5)
