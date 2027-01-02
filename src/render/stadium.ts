@@ -83,11 +83,14 @@ export function addGround(scene: T.Scene) {
   add(hill, flat(dirt.map!, { vertexColors: true }), 0, mound.z)
   const white = new T.MeshBasicMaterial({ color: 0xfff6ee })
   add(new T.PlaneGeometry(0.6096, 0.1524).translate(0, 0, mound.top), white, 0, mound.rubber - 0.0762)
+  // Start the visible foul lines at the front of the boxes, keeping their interiors clear.
+  const front = 0.9
+  const mid = (pole + front) / 2
   for (const sign of [-1, 1]) {
-    slab((sign * pole) / 2, -pole / 2, 0.09, fenceRadius, chalk, (-sign * Math.PI) / 4)
+    slab(sign * mid, -mid, 0.09, (pole - front) * Math.SQRT2, chalk, (-sign * Math.PI) / 4)
     slab(sign * 19.4, -19.4, 0.45, 0.45, white, Math.PI / 4)
     for (const offset of [0.39, 1.53]) slab(sign * offset, 0, 0.035, 1.8, chalk)
-    for (const z of [-0.9, 0.9]) slab(sign * 0.96, z, 1.16, 0.035, chalk)
+    for (const z of [-front, front]) slab(sign * 0.96, z, 1.16, 0.035, chalk)
   }
   slab(0, -38.8, 0.45, 0.45, white, Math.PI / 4)
   slab(0, 0, 0.43, 0.22, white)

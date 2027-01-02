@@ -11,6 +11,7 @@ test('focus separates high and low fastballs while keeping the plate aligned', a
       contents: `
       import { Application } from 'pixi.js'
       import { createView } from './src/render/view'
+      import { batter } from './src/render/bat'
       import { pitchScreen } from './src/render/field'
       import { focusCamera } from './src/render/cameras'
       import { moundHeight } from './src/render/mound'
@@ -27,6 +28,18 @@ test('focus separates high and low fastballs while keeping the plate aligned', a
         const game=new Session()
         game.start(0,{...defaults,picks:[0],zones:[4],balls:0,hand:1})
         const fastball=game.current.type
+        window.stance=(mirror,ms)=>{
+          game.mirror=mirror
+          const now=game.release+game.current.duration-30
+          game.swingAt=ms ? now-game.swing.impact : -Infinity
+          view.draw(game,{x:0,y:0},now,defaults.camera)
+          app.render()
+          game.swingAt=-Infinity
+          const {position,center,scale}=batter
+          const anchor=mirror===1?center.x:1-center.x
+          const shoes=ms?[82,349]:[114,405]
+          return {y:position.y,z:position.z,edges:shoes.map(x=>-mirror*position.x-(x/512-anchor)*scale.x)}
+        }
         window.sample=(focus,ty,progress,left,tx=0,straight=false,pending=false)=>{
           const pitch=game.current
           pitch.type=straight ? {...fastball,run:0,drop:0} : fastball
@@ -73,6 +86,21 @@ test('focus separates high and low fastballs while keeping the plate aligned', a
     await page.setContent('<style>canvas{position:absolute;inset:0}</style><canvas id="park"></canvas>')
     await page.addScriptTag({ content: bundle.outputFiles[0].text })
     await page.waitForFunction(() => !!window.sample)
+    if (height > width) {
+      for (const mirror of [1, -1]) {
+        for (const contact of [false, true]) {
+          const stance = await page.evaluate(([m, c]) => window.stance(m, c), [mirror, contact])
+          expect(stance.y).toBeCloseTo(0)
+          expect(Math.abs(stance.z)).toBeLessThan(0.9)
+          expect(stance.edges[0]).toBeLessThan(1.53)
+          expect(stance.edges[1]).toBeGreaterThan(0.39)
+          await page.screenshot({
+            path: capture(`stance-${mirror}-${contact ? 'contact' : 'ready'}.png`),
+          })
+        }
+      }
+      await page.evaluate(() => window.stance(1, false))
+    }
     let originalGap
     for (const focus of [false, true]) {
       const sample = (...args) => page.evaluate((args) => window.sample(...args), [focus, ...args])

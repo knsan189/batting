@@ -40,10 +40,27 @@ export function swingFrame(ms: number, impact: number, elapsed: number) {
   if (after < 305) return 5
   return 0
 }
-export function moveBat(ms: number, impact: number, halfWidth: number, elapsed: number, mirror: number) {
-  const pose = (mirror < 0 ? left : right)[swingFrame(ms, impact, elapsed)]
+// Align the shoes inside the chalk lines, allowing the front foot to stride at contact.
+const footCenter = [239, 225, 259, 202, 233, 252]
+export function moveBat(
+  ms: number,
+  impact: number,
+  halfWidth: number,
+  elapsed: number,
+  mirror: number,
+  portrait: boolean,
+) {
+  const frame = swingFrame(ms, impact, elapsed)
+  const pose = (mirror < 0 ? left : right)[frame]
   batter.material = pose.material
   batter.center.copy(pose.center)
+  if (portrait) {
+    const center = footCenter[frame] / 512
+    batter.center.x = mirror < 0 ? 1 - center : center
+    batter.scale.set(1.86, 2.24, 1)
+    batter.position.set(-mirror * 0.96, 0, -0.32)
+    return
+  }
   const wide = T.MathUtils.smoothstep(halfWidth, 0.7, 1.26)
   const size = 1.48 + 0.32 * wide
   // Keep the helmet outside the zone and plant the feet lower on the dirt on phones.

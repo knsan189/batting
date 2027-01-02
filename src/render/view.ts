@@ -76,10 +76,11 @@ export function createView(app: Application) {
     w = innerWidth
     h = innerHeight
     x = w / 2
-    const tall = h > w && navigator.maxTouchPoints > 0
-    y = h * (tall ? 0.554 : 0.61)
-    u = tall ? Math.min(h * 0.12, w * 0.185) : Math.min(h * 0.15, w * 0.18)
+    const tall = h > w
+    u = tall ? Math.min(h * 0.11, w * 0.16) : Math.min(h * 0.15, w * 0.18)
     if (focus) u *= focusCamera.zoom
+    // Reserve space below the batter's feet for the touch controls.
+    y = tall ? Math.min(h * 0.51, h * 0.76 - u * 3.1) : h * 0.61
     app.renderer.resize(w, h)
     fit(w, h, u, y)
   }
@@ -127,6 +128,7 @@ export function createView(app: Application) {
       (x * 0.28) / u,
       elapsed > arrival + 100 ? -Infinity : elapsed,
       game.mirror,
+      h > w,
     )
     g.clear()
     rim.clear()
