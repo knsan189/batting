@@ -1,11 +1,13 @@
 import * as T from 'three'
+import leftUrl from '../../assets/pitcher-left.png'
 import motionUrl from '../../assets/pitcher-motion.png'
+import motionLeftUrl from '../../assets/pitcher-motion-left.png'
 import slotsUrl from '../../assets/pitcher-slots.png'
+import slotsLeftUrl from '../../assets/pitcher-slots-left.png'
 import { mound } from '../mound'
 import { fielders } from '../../game/fielding'
 import { deliveries } from '../../game/practice'
-import { mirrorPitcher } from '../textures'
-import { actor, loadAtlas, sheet, type ShadowFactory } from './SpriteAnimator'
+import { actor, loadAtlas, sheet, standing, type ShadowFactory } from './SpriteAnimator'
 
 // Milliseconds relative to release, independent of the display refresh rate.
 const changes = [-850, -720, -545, -385, -270, -165, -55, 46, 106, 310, 495]
@@ -13,41 +15,17 @@ export function deliveryFrame(elapsed: number) {
   const next = changes.findIndex((t) => elapsed < t)
   return next < 0 ? changes.length : next
 }
-function poses(url: string, feet: number[], letters?: number[][]) {
-  const anchors = feet.map((y): [number, number] => [256, y])
-  let left: ReturnType<typeof sheet> | undefined
-  const atlas = loadAtlas(url, ({ image }) => {
-    left = sheet(mirrorPitcher(image, letters), anchors)
-  })
-  const right = sheet(atlas, anchors)
-  return { atlas, get: (mirrored: boolean) => (mirrored && left ? left : right) }
+// Left-handers have their own sheets, so that the cap letter still reads the right way round.
+function poses(url: string, otherUrl: string) {
+  const atlas = loadAtlas(url)
+  const right = sheet(atlas, standing)
+  const left = sheet(loadAtlas(otherUrl), standing)
+  return { atlas, get: (mirrored: boolean) => (mirrored ? left : right) }
 }
 export function addPitcher(scene: T.Scene, url: string, scale: number, blob: ShadowFactory) {
-  const main = poses(url, [479, 479, 479, 476, 474, 474])
-  const motion = poses(
-    motionUrl,
-    [480, 480, 480, 475, 475, 475],
-    [
-      [250, 86, 281, 119],
-      [265, 53, 296, 88],
-      [231, 102, 261, 136],
-      [261, 86, 294, 119],
-      [296, 109, 327, 143],
-      [232, 111, 263, 146],
-    ],
-  )
-  const slots = poses(
-    slotsUrl,
-    [483, 483, 483, 473, 473, 473],
-    [
-      [246, 85, 276, 118],
-      [254, 103, 285, 137],
-      [256, 85, 287, 120],
-      [270, 133, 304, 167],
-      [200, 150, 235, 185],
-      [157, 102, 190, 141],
-    ],
-  )
+  const main = poses(url, leftUrl)
+  const motion = poses(motionUrl, motionLeftUrl)
+  const slots = poses(slotsUrl, slotsLeftUrl)
   const pitcher = actor(scene, blob, scale, main.get(false)[0])
   const lit = new T.Color(0xffffff),
     dimmed = new T.Color(0x747a9c)

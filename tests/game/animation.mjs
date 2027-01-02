@@ -7,7 +7,6 @@ import { addFielders, runProgress } from '../../src/render/animation/FielderAnim
 import { addRunner } from '../../src/render/animation/RunnerAnimator'
 import { cycle, sheet } from '../../src/render/animation/SpriteAnimator'
 
-vi.mock('../../src/render/textures', () => ({ runnerTexture: () => new Texture() }))
 const blob = () => new Mesh()
 const camera = new Vector3(0, 3, 7)
 
@@ -67,7 +66,9 @@ test.each([
 
 test('Runner reaches each bag and disappears when the play ends', () => {
   const scene = new Scene()
+  const load = vi.spyOn(TextureLoader.prototype, 'load').mockImplementation(() => new Texture())
   const move = addRunner(scene, 3.2, blob)
+  load.mockRestore()
   const runner = scene.children[0]
   for (const base of bases) {
     move(camera, true, { bases: 3, out: false }, base.time)

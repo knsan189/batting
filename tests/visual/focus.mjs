@@ -37,7 +37,7 @@ test('focus separates high and low fastballs while keeping the plate aligned', a
           game.swingAt=-Infinity
           const {position,center,scale}=batter
           const anchor=mirror===1?center.x:1-center.x
-          const shoes=ms?[82,349]:[114,405]
+          const shoes=ms?[132,335]:[126,335]
           return {y:position.y,z:position.z,edges:shoes.map(x=>-mirror*position.x-(x/512-anchor)*scale.x)}
         }
         window.sample=(focus,ty,progress,left,tx=0,straight=false,pending=false)=>{
@@ -60,8 +60,8 @@ test('focus separates high and low fastballs while keeping the plate aligned', a
           const z=fielders[0].z
           const foot=new Vector3(0,moundHeight(0,z)+0.024,z)
           const footY=(1-project(foot).y)*innerHeight/2
-          // The release sprite spans rows 56 to 476 of its 512 px cell.
-          const top=foot.clone().add(new Vector3(0,3.2*focusCamera.pitcherScale*420/512,0))
+          // The release sprite stands 390 of the 512 px in its cell.
+          const top=foot.clone().add(new Vector3(0,3.2*focusCamera.pitcherScale*390/512,0))
           const topY=(1-project(top).y)*innerHeight/2
           const heightRatio=(footY-topY)/(2.6*u)
           const footRatio=0.5+(footY-y)/(2.6*u)

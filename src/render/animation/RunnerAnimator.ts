@@ -1,14 +1,22 @@
 import * as T from 'three'
 import { bases, runStart, type Play } from '../../game/fielding'
-import { runnerTexture } from '../textures'
-import { actor, frame, cycle, type ShadowFactory } from './SpriteAnimator'
+import runnerUrl from '../../assets/runner.png'
+import { actor, cycle, loadAtlas, sheet, type ShadowFactory } from './SpriteAnimator'
 import type { MatchScore } from '../../game/match'
 import type { Flight } from '../../game/flight'
 const { smoothstep } = T.MathUtils
+// Seen from behind: four running steps, then leading off a base.
+function runnerPoses() {
+  const frames = sheet(
+    loadAtlas(runnerUrl),
+    Array.from({ length: 6 }, (): [number, number] => [256, 470]),
+  )
+  return { steps: frames.slice(0, 4), lead: frames[4] }
+}
 const route = [...bases, { x: 0, z: 0 }]
 export function baseRunners(scene: T.Scene, blob: ShadowFactory) {
-  const steps = [frame(runnerTexture(false)), frame(runnerTexture(true))]
-  const runners = bases.map(() => actor(scene, blob, 2.65, steps[0]))
+  const { steps, lead } = runnerPoses()
+  const runners = bases.map(() => actor(scene, blob, 3.2, lead))
   return (
     camera: T.Vector3,
     score: MatchScore | undefined,
@@ -42,7 +50,7 @@ export function baseRunners(scene: T.Scene, blob: ShadowFactory) {
       const z = T.MathUtils.lerp(from.z, to.z, progress - k)
       runner.resize(size)
       runner.move(
-        cycle(steps, moving ? elapsed * 8 : 0),
+        moving ? cycle(steps, elapsed * 16) : lead,
         x - 1.4 * size,
         moving ? 0.1 * Math.abs(Math.sin(elapsed * 25)) : 0,
         z,
@@ -53,8 +61,8 @@ export function baseRunners(scene: T.Scene, blob: ShadowFactory) {
   }
 }
 export function addRunner(scene: T.Scene, scale: number, blob: ShadowFactory) {
-  const strides = [frame(runnerTexture(false)), frame(runnerTexture(true))]
-  const runner = actor(scene, blob, scale * 0.84, strides[0])
+  const { steps, lead } = runnerPoses()
+  const runner = actor(scene, blob, scale, lead)
   return function moveRunner(
     camera: T.Vector3,
     visible: boolean,
@@ -80,7 +88,7 @@ export function addRunner(scene: T.Scene, scale: number, blob: ShadowFactory) {
     // Run through first base.
     const past = last === 1 ? 4 * smoothstep(time, bases[0].time, bases[0].time + 1.2) : 0
     moving ||= past > 0 && past < 4
-    const pose = cycle(strides, moving ? time * 8 : 0)
+    const pose = moving ? cycle(steps, time * 16) : lead
     const hop = moving ? Math.abs(Math.sin(time * 8 * Math.PI)) * 0.12 : 0
     // Keep to the foul side of the line, next to the bag.
     runner.move(pose, x + 0.35 + past * 0.7, hop, z + 0.35 - past * 0.7, camera, visible && !!play)

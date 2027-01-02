@@ -20,6 +20,8 @@ export function sheet(atlas: T.Texture, anchors: [number, number][]) {
     return frame(map, x / 512, 1 - y / 512)
   })
 }
+// Photographed players stand on the same point of every cell (see art/sprites/player-model).
+export const standing = Array.from({ length: 6 }, (): [number, number] => [256, 474])
 // Scene modules create their textures synchronously, before boot starts.
 export const atlasLoads: Promise<void>[] = []
 export function loadAtlas(url: string, onLoad?: (texture: T.Texture<HTMLImageElement>) => void) {

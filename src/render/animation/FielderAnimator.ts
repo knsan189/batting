@@ -3,33 +3,15 @@ import fieldingUrl from '../../assets/fielding.png'
 import runUrl from '../../assets/fielder-run.png'
 
 import { fielders, firstBase, type Play } from '../../game/fielding'
-import { actor, cycle, sheet, loadAtlas, type ShadowFactory } from './SpriteAnimator'
+import { actor, cycle, sheet, standing, loadAtlas, type ShadowFactory } from './SpriteAnimator'
 const { smoothstep } = T.MathUtils
 function fielderPoses(atlas: T.Texture) {
-  const [catching, , aiming, throwing, following, ready] = sheet(atlas, [
-    [269, 479],
-    [256, 479],
-    [256, 479],
-    [256, 476],
-    [256, 474],
-    [256, 474],
-  ])
-  const [leftFoot, passing, rightFoot, tracking, lifting, reaching] = sheet(loadAtlas(fieldingUrl), [
-    [265, 470],
-    [248, 470],
-    [235, 468],
-    [270, 460],
-    [241, 460],
-    [232, 434],
-  ])
-  const [r1, r2, r3, l1, l2, l3] = sheet(loadAtlas(runUrl), [
-    [269, 475],
-    [244, 475],
-    [234, 475],
-    [272, 473],
-    [235, 473],
-    [245, 473],
-  ])
+  const [catching, , aiming, throwing, following, ready] = sheet(atlas, standing)
+  const [leftFoot, passing, rightFoot, tracking, lifting, reaching] = sheet(
+    loadAtlas(fieldingUrl),
+    standing,
+  )
+  const [r1, r2, r3, l1, l2, l3] = sheet(loadAtlas(runUrl), standing)
   const front = [leftFoot, passing, rightFoot, passing]
   const right = [r1, r2, r3, r2]
   const left = [l1, l2, l3, l2]

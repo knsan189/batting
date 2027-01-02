@@ -26,7 +26,7 @@ Node.js 24 이상을 기준으로 `npm ci` 후 `npm run dev`를 실행합니다.
 ## 테스트와 이미지
 
 - `src/assets/`에는 타이틀 이미지와 타자·투수·수비수 스프라이트 원본 PNG가 있습니다. 스프라이트는 512×512픽셀 6칸을 3열 2행으로 배치합니다. 빌드 시 Sharp로 시트 크기를 검사하고 원본 해상도를 유지한 무손실 WebP로 변환합니다.
-- `art/concepts/`에는 콘셉트 시안, `art/sprites/`에는 캐릭터 원본과 미리보기가 있습니다.
+- `art/concepts/`에는 콘셉트 시안, `art/sprites/`에는 캐릭터 원본과 미리보기가 있습니다. 선수 시트는 모두 `art/sprites/player-model/`의 3D 모델을 찍어 만듭니다. `poses.js`에서 자세를, `model.js`에서 생김새와 색을 바꾼 뒤 `node art/sprites/player-model/make.mjs`를 실행하세요.
 - `tests/game/`은 경기 로직, `tests/ui/`는 브라우저 조작, `tests/visual/`은 화면 확인용 시나리오입니다. 포구 테스트는 뜬공·땅볼·1루 송구에서 공과 글러브의 픽셀 및 잔상 소멸을 검사합니다. 전체 화면의 이미지 차이는 자동 판정하지 않습니다.
 - 브라우저 테스트는 설치된 Chrome을 사용합니다. `playwright.config.mjs`에서 실행 설정을, `tests/browser.mjs`에서 페이지 오류 검사와 게임 시각 제어를 관리합니다. 실패한 테스트의 화면은 `artifacts/playwright/`에 저장합니다.
 - `tests/paths.mjs`가 실행 파일 경로와 캡처 저장 위치를 관리합니다. 새 캡처는 `artifacts/screenshots/<시나리오>/`에 생성되며 재실행하면 같은 이름의 캡처가 갱신됩니다.
