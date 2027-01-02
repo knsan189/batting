@@ -88,7 +88,7 @@ export class Session {
     return (now - this.contactAt) / 1000
   }
   marker(now: number) {
-    return this.result !== '' && !this.flight && this.timing !== null && now > this.plate + pitchEnd
+    return !this.flight && this.stage(now) === 'analysis'
   }
 
   // Fair balls stay undecided until they are fielded and any throw to first base arrives.

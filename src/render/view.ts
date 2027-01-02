@@ -187,18 +187,19 @@ export function createView(app: Application) {
         })
       }
     }
-    const missed = game.marker(now)
+    const showMarker = game.marker(now)
+    const missed = showMarker && game.timing !== null
     const a = x + (missed ? game.aim.x : px) * u,
       b = y + (missed ? game.aim.y : py) * u
     drawPCI(a, b, game.pciSize)
 
     revealPitch()
-    if (missed) {
+    if (showMarker) {
       const { tx, ty } = game.current!
       const mx = x + tx * u,
         my = y + ty * u,
         r = Math.max(5, u * 0.085)
-      g.moveTo(a, b).lineTo(mx, my).stroke({ color: 0xffffff, width: 1.5, alpha: 0.75 })
+      if (missed) g.moveTo(a, b).lineTo(mx, my).stroke({ color: 0xffffff, width: 1.5, alpha: 0.75 })
       g.circle(mx, my, r + 3).fill(0x102037)
       g.circle(mx, my, r + 1.5).fill(0xffffff)
       g.circle(mx, my, r).fill(0xff493c)

@@ -1,6 +1,25 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { Session } from '../../src/game/session'
+
+test.each([
+  [0, '스트라이크'],
+  [100, '볼'],
+])('taken pitch marker for %s%% balls', (balls, result) => {
+  const options = { profile: 0, level: 1, balls, picks: [3], zones: [4] }
+  const game = new Session()
+  const center = { x: 0, y: 0 }
+  game.start(0, options)
+  const plate = game.release + game.current.duration
+  game.tick(plate + 130, center, options)
+  assert.equal(game.result, result)
+  assert.equal(game.timing, null)
+  assert.equal(game.marker(plate + 130), false)
+  assert.equal(game.marker(plate + 400), true)
+  game.tick(plate + 3000, center, options)
+  assert.equal(game.marker(plate + 3000), false)
+})
+
 test('Session transitions, timing and swing lock', () => {
   const options = { profile: 0, level: 1, balls: 0, picks: [3], zones: [4] }
   const game = new Session()
