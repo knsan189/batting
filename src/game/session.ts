@@ -17,6 +17,7 @@ import {
   gradeTiming,
   idealShift,
   swings,
+  swingYaw,
   timingCorrection,
   type Grade,
   type SwingType,
@@ -181,13 +182,15 @@ export class Session {
     this.swingAt = now + correction
     const target = { x: tx, y: ty }
     this.grades = { timing: gradeTiming(ms, duration, window), pci: gradePci(aim, target, pci) }
-    const { x, y } = assist(aim, target, pci, this.batterControl === 'player')
+    const player = this.batterControl === 'player'
+    const { x, y } = assist(aim, target, pci, player)
     // Meet the ball where it is at the ideal moment. The aim refers to the plate.
     const drift = this.mirrored(shift).sub(this.mirrored(0)).divideScalar(0.28)
+    const yaw = swingYaw(error, this.grades.timing.tier, this.grades.pci.tier, player)
     this.swing = swingPath(
       x * this.mirror + drift.x,
       y - drift.y,
-      clamp(error / 96) * 1.12 + 0.048 * clamp(tx * this.mirror),
+      yaw + 0.048 * clamp(tx * this.mirror),
       90 - 54 * clamp(error / 85),
       (17 * shift) / duration,
     )

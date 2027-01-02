@@ -41,6 +41,13 @@ export function timingCorrection(ms: number, window: number) {
   return -Math.max(-60, Math.min(60, ms)) * (1 - 1 / window)
 }
 
+// Reduce only the timing-induced turn of the barrel, leaving the pitch location bias intact.
+const goodTimingYaw = { perfect: 0.72, good: 0.72, weak: 0.8, miss: 1 }
+export function swingYaw(error: number, timing: Tier, placement: Tier, player: boolean) {
+  const scale = player && timing === 'good' ? goodTimingYaw[placement] : 1
+  return Math.max(-1, Math.min(1, error / 96)) * 1.12 * scale
+}
+
 // Inside pitches are met out in front and outside pitches deeper, for a right-handed batter.
 export function idealShift(tx: number) {
   return 12 * Math.max(-1, Math.min(1, tx))
