@@ -20,8 +20,26 @@ export function sheet(atlas: T.Texture, anchors: [number, number][]) {
     return frame(map, x / 512, 1 - y / 512)
   })
 }
+// Scene modules create their textures synchronously, before boot starts.
+export const atlasLoads: Promise<void>[] = []
 export function loadAtlas(url: string, onLoad?: (texture: T.Texture<HTMLImageElement>) => void) {
-  const atlas = new T.TextureLoader().load(url, onLoad)
+  let atlas!: T.Texture<HTMLImageElement>
+  const loaded = new Promise<void>((resolve, reject) => {
+    atlas = new T.TextureLoader().load(
+      url,
+      (texture) => {
+        try {
+          onLoad?.(texture)
+          resolve()
+        } catch (error) {
+          reject(error)
+        }
+      },
+      undefined,
+      reject,
+    )
+  })
+  atlasLoads.push(loaded)
   atlas.colorSpace = T.SRGBColorSpace
   return atlas
 }

@@ -49,8 +49,10 @@ function singleFile(): Plugin {
             inline(
               new RegExp(`<script[^>]*src="[^"]*${file.fileName}"[^>]*></script>`),
               name,
-              `<script type="module">${code}</script>`,
+              '',
             )
+            // Let the browser parse the loading screen before the embedded artwork.
+            html = html.replace('</body>', () => `<script type="module">${code}</script></body>`)
           } else if (name.endsWith('.css')) {
             inline(
               new RegExp(`<link[^>]*href="[^"]*${name}"[^>]*>`),

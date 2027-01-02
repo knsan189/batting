@@ -1,5 +1,7 @@
 /// <reference types="vite/client" />
 import { Application } from 'pixi.js'
+import artwork from './src/assets/title.png'
+import { atlasLoads } from './src/render/animation/SpriteAnimator'
 import { createSound } from './src/audio/sound'
 import { Session } from './src/game/session'
 import { Match } from './src/game/match'
@@ -8,16 +10,31 @@ import { createView } from './src/render/view'
 import { mountHud } from './src/ui/Hud'
 import { publish, useGameUI } from './src/ui/store'
 
+const loading = document.querySelector<HTMLElement>('#loading')!
+
 // Not a top-level await: in the single-file build, PixiJS's lazily imported modules sit below this code
 // and are only initialized once the module has finished evaluating.
 async function boot() {
   const app = new Application()
-  await app.init({
+  const title = new Image()
+  title.src = artwork
+  const graphics = app.init({
     backgroundAlpha: 0,
     antialias: true,
     resolution: Math.min(devicePixelRatio, 2),
     autoDensity: true,
   })
+  const tasks = [...atlasLoads, title.decode(), graphics]
+  const bar = loading.querySelector('progress')!
+  const label = loading.querySelector('output')!
+  let done = 0
+  await Promise.all(
+    tasks.map(async (task) => {
+      await task
+      bar.value = Math.round((++done / tasks.length) * 100)
+      label.value = bar.value + '%'
+    }),
+  )
   document.querySelector('#park')!.after(app.canvas)
 
   const practice = new Session()
@@ -114,3 +131,12 @@ async function boot() {
 }
 
 void boot()
+  .then(() => loading.remove())
+  .catch((error) => {
+    console.error('Night Bat startup failed', error)
+    loading.querySelector('progress')!.hidden = true
+    loading.querySelector('[role="status"]')!.textContent = '게임을 불러오지 못했어요.'
+    const retry = loading.querySelector('button')!
+    retry.hidden = false
+    retry.onclick = () => location.reload()
+  })

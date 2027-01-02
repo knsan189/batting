@@ -12,6 +12,64 @@ body {
     sans-serif;
   overflow: hidden;
 }
+#loading {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 20%, #173862, #08142b 60%, #040a18);
+}
+#loading > div {
+  width: min(76vw, 320px);
+  text-align: center;
+}
+#loading strong {
+  display: block;
+  font: italic 1000 min(13vw, 55px)/1 Arial, sans-serif;
+  letter-spacing: -0.055em;
+  -webkit-text-stroke: 1px;
+  margin-bottom: 24px;
+}
+#loading strong span,
+#loading output {
+  color: var(--lime);
+}
+#loading progress {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #314565;
+}
+#loading progress::-webkit-progress-bar {
+  background: transparent;
+}
+#loading progress::-webkit-progress-value {
+  background: var(--lime);
+}
+#loading progress::-moz-progress-bar {
+  background: var(--lime);
+}
+#loading [role='status'] {
+  margin-top: 10px;
+  color: #ceddf1;
+  font-size: 14px;
+  text-align: left;
+}
+#loading output {
+  float: right;
+  font-variant-numeric: tabular-nums;
+}
+#loading button {
+  margin-top: 18px;
+  background: var(--lime);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 12px 24px;
+}
 #analysis {
   position: fixed;
   left: 3%;
