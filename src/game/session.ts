@@ -41,7 +41,10 @@ function levelOut(velocity: Vector3, share: number) {
 
 // All timestamps are milliseconds on the same monotonic clock supplied by the caller.
 export class Session {
-  constructor(private readonly batterControl: 'player' | 'cpu' = 'player') {}
+  constructor(
+    private readonly batterControl: 'player' | 'cpu' = 'player',
+    private readonly random = () => Math.random(),
+  ) {}
 
   current?: Pitch
   previous?: { name: string; speed: number; timing: number | null }
@@ -113,10 +116,10 @@ export class Session {
     this.completedAppearance = false
     this.paused = false
     // The pitcher stays for the whole plate appearance unless the setting names the other hand.
-    if (!this.pitches || options.hand) this.left = isLeft(options)
+    if (!this.pitches || options.hand) this.left = isLeft(options, this.random)
     this.difficulty = levels[options.level]
     this.mirror = options.bats === 1 ? -1 : 1
-    this.current = choose(options, this.count, this.left)
+    this.current = choose(options, this.count, this.left, this.random)
     this.release = now + 1050
     this.atBat = this.history.length + 1
     this.displayCount = this.count
@@ -151,6 +154,20 @@ export class Session {
     return this.point(now - this.plate)
   }
 
+  private calledPitch() {
+    const { tx, ty } = this.current!
+    return Math.abs(tx) <= 1 && Math.abs(ty) <= 1.3 ? '스트라이크' : '볼'
+  }
+
+  // Independent throws never advance a batter's count or history.
+  tickBullpen(now: number) {
+    if (!this.result && now > this.plate + 125) {
+      this.result = this.calledPitch()
+      this.total++
+    }
+    return now >= this.plate + 1500
+  }
+
   tick(now: number, aim: Aim, options: Options, next = () => this.start(now, options)) {
     if (!this.current) return
     if (this.flight) {
@@ -159,8 +176,7 @@ export class Session {
       if (now >= this.plate + 2900) next()
     } else if (now > this.plate + 125) {
       this.aim = { ...aim }
-      const { tx, ty } = this.current
-      this.record(Math.abs(tx) <= 1 && Math.abs(ty) <= 1.3 ? '스트라이크' : '볼')
+      this.record(this.calledPitch())
     }
   }
 

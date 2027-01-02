@@ -43,11 +43,22 @@ async function boot() {
     delay = 0
   const clock = () => (frozen ?? performance.now()) - delay
   const batting = () =>
-    match ? match.state.phase === 'live' && !match.state.bottom && !match.state.paused : practice.playing
+    match
+      ? match.state.phase === 'live' && match.batter === 'away' && !match.state.paused
+      : practice.playing
   const aim = { x: 0, y: 0 }
   const view = createView(app)
   const sound = createSound()
   publish(practice, performance.now())
+  function openMatch(bullpen = false) {
+    frozen = undefined
+    delay = 0
+    const { options } = useGameUI.getState()
+    match = bullpen ? Match.pitchingPractice(options) : new Match(options)
+    if (bullpen) sound.start()
+    aim.x = aim.y = 0
+    publish(match.game, clock(), match.state)
+  }
   mountHud({
     start: () => {
       const now = performance.now()
@@ -55,13 +66,8 @@ async function boot() {
       sound.start()
       publish(practice, now)
     },
-    openMatch: () => {
-      frozen = undefined
-      delay = 0
-      match = new Match(useGameUI.getState().options)
-      aim.x = aim.y = 0
-      publish(match.game, clock(), match.state)
-    },
+    openMatch: () => openMatch(),
+    openBullpen: () => openMatch(true),
     exit: () => {
       sound.stop()
       releaseStick()
@@ -81,8 +87,8 @@ async function boot() {
       publish(match.game, clock(), match.state)
     },
     clock,
-    releasePitch: () => match?.releasePitch(clock()),
-    pitch: (type, cell) => match?.pitch(clock(), type, cell),
+    releasePitch: () => match?.input('away', clock(), { kind: 'release' }),
+    pitch: (type, cell) => match?.input('away', clock(), { kind: 'pitch', type, cell }),
     pause,
   })
   const releaseStick = bindControls(
@@ -90,7 +96,9 @@ async function boot() {
     view.layout,
     batting,
     (type) => {
-      if (batting()) (match?.game ?? practice).hit(clock(), aim, type)
+      if (!batting()) return
+      if (match) match.input('away', clock(), { kind: 'swing', aim, type })
+      else practice.hit(clock(), aim, type)
     },
     (touch) => useGameUI.setState({ touch }),
     () => useGameUI.getState().options,

@@ -7,6 +7,7 @@ import './match.css'
 
 export type MatchActions = {
   openMatch: () => void
+  openBullpen: () => void
   exit: () => void
   proceed: () => void
   clock: () => number
@@ -30,6 +31,15 @@ function Bases({ mask }: { mask: number }) {
   )
 }
 export function MatchBoard({ s }: { s: MatchScore }) {
+  if (s.bullpen)
+    return (
+      <div className="matchBoard bullpenBoard">
+        <b>투수 연습</b>
+        <span>{s.bullpen.completed}구</span>
+        <span>스트라이크 {s.bullpen.strikes}</span>
+        <span>완벽 {s.bullpen.perfect}</span>
+      </div>
+    )
   return (
     <div className="matchBoard">
       <div className="teams">
@@ -108,13 +118,13 @@ function Lines({ s }: { s: MatchScore }) {
 
 function PitchCall({ s, pitch }: { s: MatchScore; pitch: MatchActions['pitch'] }) {
   const [type, pick] = useState(s.lastType < 0 ? 0 : s.lastType)
-  const [cell, aim] = useState(12)
+  const [cell, aim] = useState(s.bullpen?.cell ?? 12)
   const p = types[type]
   return (
     <div className="pitchCard">
       <div className="callHead">
         <b>투구 선택</b>
-        <small>{s.last || '바깥 칸은 유인구'}</small>
+        <small>{s.last || (s.bullpen ? '초록 구간에서 탭 · Space' : '바깥 칸은 유인구')}</small>
       </div>
       <div className="callBody">
         <div className="pitchTypes">
@@ -209,12 +219,52 @@ function PitchMeter({
 export function MatchPanel({ s, actions }: { s: MatchScore; actions: MatchActions }) {
   const level = useGameUI((state) => state.options.level)
   const [confirm, setConfirm] = useState(false)
-  const stage = useGameUI((state) => state.score?.stage)
+  const { stage, current } = useGameUI((state) => state.score!)
+  if (
+    !s.paused &&
+    s.bullpen &&
+    s.phase === 'live' &&
+    current &&
+    s.control &&
+    (stage === 'result' || stage === 'analysis')
+  ) {
+    const { stop, target, grade } = s.control
+    const delta = Math.round((stop ?? target) - target)
+    return (
+      <div className="bullpenResult" role="status">
+        <b>{s.last}</b>
+        <small>
+          {current.type.name} · {current.kmh} km/h
+          {grade !== '입력 놓침' && ' · ' + (delta > 0 ? '+' : '') + delta + ' ms'}
+        </small>
+      </div>
+    )
+  }
   if (!s.paused && s.phase === 'live')
     return s.bottom && s.control && (stage === 'windup' || stage === 'pitch') ? (
       <PitchMeter control={s.control} actions={actions} />
     ) : null
   if (!s.paused && s.phase === 'pitch') return <PitchCall s={s} pitch={actions.pitch} />
+  if (s.bullpen)
+    return (
+      <div className="matchCurtain">
+        <div className="matchCard" role="dialog" aria-label="투수 연습 일시정지">
+          <div className="matchTag">
+            <Crosshair size={16} /> 투수 연습
+          </div>
+          <h1>일시정지</h1>
+          <p>
+            {s.bullpen.completed}구 · 스트라이크 {s.bullpen.strikes} · 완벽 {s.bullpen.perfect}
+          </p>
+          <div className="matchActions">
+            <button onClick={actions.exit}>메인으로</button>
+            <button className="primary" id="matchNext" onClick={actions.proceed}>
+              계속하기
+            </button>
+          </div>
+        </div>
+      </div>
+    )
   const final = s.phase === 'final',
     intro = s.phase === 'intro'
   const heading = confirm

@@ -1,5 +1,6 @@
-import { test, expect, vi } from 'vitest'
-import { Match, scorePlay, newScore, finishHalf } from '../../src/game/match'
+import { test, expect } from 'vitest'
+import { Match } from '../../src/game/match'
+import { scorePlay, newScore, finishHalf } from '../../src/game/score'
 import { defaults } from '../../src/game/practice'
 import { idealShift } from '../../src/game/judge'
 
@@ -14,16 +15,16 @@ test('release timing controls location once per pitch from the mound', () => {
     const m = new Match(defaults)
     m.state.bottom = true
     m.resumeHalf(0)
-    m.pitch(0, 0, 6)
+    m.input('away', 0, { kind: 'pitch', type: 0, cell: 6 })
     const c = m.state.control
     expect(c.x).toBe(0.64)
     m.pause(true)
-    m.releasePitch(0)
+    m.input('away', 0, { kind: 'release' })
     expect(c.grade).toBe('')
     m.pause(false)
     if (offset === 500) m.tick(m.game.release, { x: 0, y: 0 })
-    else m.releasePitch(c.target + offset)
-    m.releasePitch(0)
+    else m.input('away', c.target + offset, { kind: 'release' })
+    m.input('away', 0, { kind: 'release' })
     expect(c.grade).toBe(grade)
     const { tx, ty } = m.game.current
     if (offset === 0) expect([tx, ty]).toEqual([c.x, c.y])
@@ -32,43 +33,35 @@ test('release timing controls location once per pitch from the mound', () => {
 })
 
 test('two lineups play through nine innings with live swings and pitch calls', () => {
-  let seed = 739
-  const random = vi
-    .spyOn(Math, 'random')
-    .mockImplementation(() => (seed = (seed * 16807) % 2147483647) / 2147483647)
-  try {
-    const m = new Match(defaults)
-    let now = 0
-    for (let i = 0; i < 700 && m.state.phase !== 'final'; i++) {
-      if (m.state.phase === 'change' || m.state.phase === 'intro') m.resumeHalf(now)
-      if (m.state.phase === 'pitch') {
-        m.pitch(now, i % 8, [6, 8, 16, 18, 12][i % 5])
-        m.releasePitch(now + m.state.control.target)
-      }
-      const g = m.game,
-        p = g.current
-      const aim = { x: p.tx, y: p.ty }
-      if (!m.state.bottom && Math.abs(p.tx) <= 1 && Math.abs(p.ty) <= 1.3) {
-        const at = g.release + p.duration - 90 + idealShift(p.tx * g.mirror)
-        g.hit(at + (i % 3 === 0 ? 0 : 75), aim)
-      }
-      for (const delta of [2050, 1500, 15000]) {
-        now += delta
-        const prev = g.release
-        m.tick(now, aim)
-        if (g.release !== prev || m.state.phase !== 'live') break
-      }
-      expect(m.state.bases).toBeLessThan(8)
-      expect(m.state.outs).toBeLessThanOrEqual(3)
+  const m = new Match(defaults, { random: seededRandom() })
+  let now = 0
+  for (let i = 0; i < 700 && m.state.phase !== 'final'; i++) {
+    if (m.state.phase === 'change' || m.state.phase === 'intro') m.resumeHalf(now)
+    if (m.state.phase === 'pitch') {
+      m.input('away', now, { kind: 'pitch', type: i % 8, cell: [6, 8, 16, 18, 12][i % 5] })
+      m.input('away', now + m.state.control.target, { kind: 'release' })
     }
-    expect(m.state.phase).toBe('final')
-    expect(m.state.lines[0].length).toBeGreaterThanOrEqual(9)
-    expect(m.state.lines[1].length).toBeGreaterThanOrEqual(9)
-    expect(m.state.lines.map((row) => row.reduce((a, b) => a + b, 0))).toEqual(m.state.runs)
-    expect(m.state.runs[0]).not.toBe(m.state.runs[1])
-  } finally {
-    random.mockRestore()
+    const g = m.game,
+      p = g.current
+    const aim = { x: p.tx, y: p.ty }
+    if (!m.state.bottom && Math.abs(p.tx) <= 1 && Math.abs(p.ty) <= 1.3) {
+      const at = g.release + p.duration - 90 + idealShift(p.tx * g.mirror)
+      m.input('away', at + (i % 3 === 0 ? 0 : 75), { kind: 'swing', aim, type: 'normal' })
+    }
+    for (const delta of [2050, 1500, 15000]) {
+      now += delta
+      const prev = g.release
+      m.tick(now, aim)
+      if (g.release !== prev || m.state.phase !== 'live') break
+    }
+    expect(m.state.bases).toBeLessThan(8)
+    expect(m.state.outs).toBeLessThanOrEqual(3)
   }
+  expect(m.state.phase).toBe('final')
+  expect(m.state.lines[0].length).toBeGreaterThanOrEqual(9)
+  expect(m.state.lines[1].length).toBeGreaterThanOrEqual(9)
+  expect(m.state.lines.map((row) => row.reduce((a, b) => a + b, 0))).toEqual(m.state.runs)
+  expect(m.state.runs[0]).not.toBe(m.state.runs[1])
 })
 const play = (s, result, bases = 0) => scorePlay(s, { result, bases, carry: 96, speed: 35 })
 
@@ -134,38 +127,83 @@ test('skip bottom when ahead, extras when tied, walk-off grand slam counts all f
   expect(s.runs).toEqual([0, 4])
 })
 test('live sessions resolve a full game from first pitch to final with no skipped turns', () => {
-  const random = vi.spyOn(Math, 'random').mockReturnValue(0.5)
-  try {
-    const m = new Match(defaults),
-      aim = { x: 0, y: 0 }
-    let now = 0,
-      halves = 0
-    for (let i = 0; i < 300 && m.state.phase !== 'final'; i++) {
-      if (['intro', 'change'].includes(m.state.phase)) {
-        m.resumeHalf(now)
-        halves++
-      }
-      if (m.state.phase === 'pitch') {
-        m.pitch(now, 0, 12)
-        m.releasePitch(now + m.state.control.target)
-      }
-      expect(m.state.phase).toBe('live')
-      const p = m.game.current
-      // Give the home team a first-inning lead, then move pitches away
-      // from the CPU's planned swing so every remaining batter strikes out.
-      if (m.state.bottom && m.state.runs[1] > 0) p.ty = 1.2
-      now += 3100
-      m.tick(now, aim)
-      now += 15000
-      m.tick(now, aim)
+  const m = new Match(defaults, { random: () => 0.5 }),
+    aim = { x: 0, y: 0 }
+  let now = 0,
+    halves = 0
+  for (let i = 0; i < 300 && m.state.phase !== 'final'; i++) {
+    if (['intro', 'change'].includes(m.state.phase)) {
+      m.resumeHalf(now)
+      halves++
     }
-    expect(m.state.phase).toBe('final')
-    expect(halves).toBe(17)
-    expect(m.state.outs).toBe(3)
-    expect(m.game.history).toHaveLength(27)
-    expect(m.state.lines[1]).toHaveLength(8)
-    expect(m.state.runs[1]).toBeGreaterThan(0)
-  } finally {
-    random.mockRestore()
+    if (m.state.phase === 'pitch') {
+      m.input('away', now, { kind: 'pitch', type: 0, cell: 12 })
+      m.input('away', now + m.state.control.target, { kind: 'release' })
+    }
+    expect(m.state.phase).toBe('live')
+    const p = m.game.current
+    // Give the home team a first-inning lead, then move pitches away
+    // from the CPU's planned swing so every remaining batter strikes out.
+    if (m.state.bottom && m.state.runs[1] > 0) p.ty = 1.2
+    now += 3100
+    m.tick(now, aim)
+    now += 15000
+    m.tick(now, aim)
   }
+  expect(m.state.phase).toBe('final')
+  expect(halves).toBe(17)
+  expect(m.state.outs).toBe(3)
+  expect(m.game.history).toHaveLength(27)
+  expect(m.state.lines[1]).toHaveLength(8)
+  expect(m.state.runs[1]).toBeGreaterThan(0)
+})
+
+function seededRandom() {
+  let seed = 739
+  return () => (seed = (seed * 16807) % 2147483647) / 2147483647
+}
+
+test('two human teams exchange roles after three strikeouts', () => {
+  const m = new Match(defaults, { home: 'player', random: seededRandom() })
+  const pitch = { kind: 'pitch', type: 0, cell: 12 }
+  const aim = { x: 0, y: 0 }
+  const swing = { kind: 'swing', type: 'normal', aim }
+  m.resumeHalf(0)
+  for (let i = 0; i < 9; i++) {
+    const now = i * 6000
+    m.input('away', now, pitch)
+    m.input('home', now, { ...pitch, cell: 25 })
+    expect(m.state.phase).toBe('pitch')
+    m.input('home', now, pitch)
+    const release = now + m.state.control.target
+    m.input('away', release, { kind: 'release' })
+    expect(m.state.control.grade).toBe('')
+    m.input('home', release, { kind: 'release' })
+    m.input('home', now + 1400, swing)
+    expect(m.game.result).toBe('')
+    m.tick(now + 2000, aim)
+    m.tick(now + 5500, aim)
+  }
+  expect(m.state.phase).toBe('change')
+  m.resumeHalf(54000)
+  expect(m.batter).toBe('home')
+  m.input('away', 54000, pitch)
+  m.input('away', 54000 + m.state.control.target, { kind: 'release' })
+  const at = m.game.release + m.game.current.duration - 90
+  m.input('home', at, swing)
+  expect(m.game.timing).not.toBeNull()
+  expect(m.game.total).toBe(1)
+})
+
+test('same random stream and inputs reproduce pitch control and CPU decisions', () => {
+  function run() {
+    const m = new Match(defaults, { random: seededRandom() })
+    m.state.bottom = true
+    m.resumeHalf(0)
+    m.input('away', 0, { kind: 'pitch', type: 2, cell: 12 })
+    m.input('away', 540, { kind: 'release' })
+    m.tick(2200, { x: 0, y: 0 })
+    return [m.game.current, m.state.control, m.game.timing, m.game.result, m.game.aim]
+  }
+  expect(run()).toEqual(run())
 })

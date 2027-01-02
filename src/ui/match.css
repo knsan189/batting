@@ -1,9 +1,16 @@
-#fullGame {
+.moreModes {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 8px;
+}
+.moreModes button {
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 5px;
+  font-size: clamp(12px, 1.45vw, 16px);
+  white-space: nowrap;
   margin-top: 13px;
   background: linear-gradient(105deg, #284889, #192b55);
   border: 1px solid #98bbf2aa;
@@ -18,7 +25,41 @@
   font-size: 11px;
   letter-spacing: 0.11em;
 }
-#fullGame:hover {
+#bullpen {
+  background: linear-gradient(105deg, #154958, #112f48);
+  border-color: #71dbcf80;
+}
+#bullpen svg,
+.bullpenBoard b {
+  color: var(--lime);
+}
+.bullpenResult {
+  position: absolute;
+  bottom: calc(var(--bottom) + 2dvh);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 5px;
+  width: min(92vw, 420px);
+  text-align: center;
+  padding: 12px;
+  border-radius: 16px;
+  background: #08152ef5;
+  color: var(--lime);
+}
+.bullpenResult small {
+  color: #c6d8f2;
+}
+.matchBoard.bullpenBoard {
+  padding-left: 10px;
+  font-size: clamp(11px, 3.2vw, 14px);
+}
+@media (max-width: 950px) {
+  #fullGame b {
+    display: none;
+  }
+}
+.moreModes button:hover {
   filter: brightness(1.2);
 }
 .matchBoard,
@@ -396,7 +437,7 @@
   .matchActions {
     margin-top: 10px;
   }
-  #fullGame {
+  .moreModes button {
     margin-top: 8px;
   }
   .lobby:has(#fullGame) {

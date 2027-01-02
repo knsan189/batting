@@ -16,7 +16,7 @@ test('lobby', async ({ page: p }) => {
   ]) {
     await p.setViewportSize({ width, height })
     await p.waitForTimeout(100)
-    for (const id of ['#start', '#setup']) {
+    for (const id of ['#start', '#setup', '#bullpen', '#fullGame']) {
       const box = await p.locator(id).boundingBox()
       assert(box.x >= 0 && box.y > 0 && box.y + box.height <= height && box.x + box.width <= width)
     }

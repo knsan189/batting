@@ -8,10 +8,12 @@ export function Lobby({
   start,
   touch,
   openMatch,
+  openBullpen,
 }: {
   start: () => void
   touch: boolean
   openMatch: () => void
+  openBullpen: () => void
 }) {
   const options = useGameUI((state) => state.options)
   const score = useGameUI((state) => state.score)!
@@ -79,16 +81,22 @@ export function Lobby({
         )}
         <div className="launch-actions">
           <button id="start" onClick={start}>
-            {paused ? '계속하기' : '연습 시작'}
+            {paused ? '타격 계속' : '타격 연습'}
             <ChevronsRight strokeWidth={3} />
           </button>
           <PracticeSettings />
         </div>
-        <button id="fullGame" onClick={openMatch}>
-          <span>9이닝 풀게임</span>
-          <b>VS CPU</b>
-          <ChevronsRight size={18} />
-        </button>
+        <div className="moreModes">
+          <button id="bullpen" onClick={openBullpen}>
+            <Target size={17} />
+            투수 연습
+          </button>
+          <button id="fullGame" onClick={openMatch}>
+            <span>9이닝 풀게임</span>
+            <b>VS CPU</b>
+            <ChevronsRight size={18} />
+          </button>
+        </div>
         <div className="instructions">
           {touch ? (
             <>

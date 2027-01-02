@@ -89,39 +89,39 @@ export const defaults = {
 }
 export type Options = typeof defaults
 // Picks the pitcher for a plate appearance.
-export function isLeft(o: Options) {
-  return o.hand === 2 || (o.hand === 0 && Math.random() < 0.5)
+export function isLeft(o: Options, random = Math.random) {
+  return o.hand === 2 || (o.hand === 0 && random() < 0.5)
 }
 export type Count = { balls: number; strikes: number }
-export function choose(o: Options, c: Count, left = false) {
+export function choose(o: Options, c: Count, left = false, random = Math.random) {
   const { pace, spin, chase: bait, middle } = levels[o.level]
   const ahead = c.strikes === 2 && c.balls < 3
   const behind = c.balls > c.strikes
   const weights: number[] = o.picks.map((i) =>
     i <= 2 ? (behind ? 2.4 : ahead ? 0.7 : 1.45) : ahead ? spin : 1,
   )
-  let draw = Math.random() * weights.reduce((a, b) => a + b)
+  let draw = random() * weights.reduce((a, b) => a + b)
   const idx = o.picks.findIndex((_, j) => (draw -= weights[j]) <= 0)
   const type = types[o.picks[Math.max(0, idx)]]
-  const kmh = Math.round(type.min + Math.random() * (type.max - type.min))
+  const kmh = Math.round(type.min + random() * (type.max - type.min))
   // Stretch the game clock at casual levels while keeping pitch speed ratios.
   const duration = (61200 / kmh) * pace
   const base = o.balls / 100
-  const chase = Math.random() < base + (ahead ? bait : behind ? -0.8 : 0) * base * (1 - base)
+  const chase = random() < base + (ahead ? bait : behind ? -0.8 : 0) * base * (1 - base)
   const lane = (zone: number) => (zone === 4 ? middle : 1)
-  let spot = Math.random() * o.zones.reduce((sum, zone) => sum + lane(zone), 0)
+  let spot = random() * o.zones.reduce((sum, zone) => sum + lane(zone), 0)
   const zone = o.zones.find((v) => (spot -= lane(v)) <= 0) ?? o.zones[0]
   const x = (zone % 3) - 1,
     y = Math.floor(zone / 3) - 1
   const scatter = profiles[o.profile].scatter
-  const miss = () => (Math.random() + Math.random() - 1) * scatter
+  const miss = () => (random() + random() - 1) * scatter
   let tx = ((x + miss() * 0.49) * 2) / 3,
     ty = ((y + miss() * 0.49) * 2.6) / 3
   if (chase) {
     // Extend a chosen lane beyond the closest edge. Center-only drills mix all edges.
-    const horizontal = (x !== 0 && y === 0) || (Math.abs(x) === Math.abs(y) && Math.random() < 0.5)
-    if (horizontal) tx = (x || Math.sign(type.run) * (left ? -1 : 1)) * (1.06 + Math.random() * 0.26)
-    else ty = (y || (Math.random() < 0.75 ? 1 : -1)) * (1.36 + Math.random() * 0.31)
+    const horizontal = (x !== 0 && y === 0) || (Math.abs(x) === Math.abs(y) && random() < 0.5)
+    if (horizontal) tx = (x || Math.sign(type.run) * (left ? -1 : 1)) * (1.06 + random() * 0.26)
+    else ty = (y || (random() < 0.75 ? 1 : -1)) * (1.36 + random() * 0.31)
   }
   return { type, kmh, duration, pace, tx, ty, left, slot: deliveries[o.delivery] ?? deliveries[0] }
 }

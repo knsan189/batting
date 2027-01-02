@@ -226,11 +226,20 @@ function Hud(actions: Actions) {
         ) : playing ? (
           <Scoreboard score={score} />
         ) : (
-          <Lobby touch={touch} start={start} openMatch={actions.openMatch} />
+          <Lobby
+            touch={touch}
+            start={start}
+            openMatch={actions.openMatch}
+            openBullpen={actions.openBullpen}
+          />
         )}
-        {(score.stage === 'analysis' || score.stage === 'flight') && <Analysis score={score} />}
-        {(score.stage === 'analysis' || score.stage === 'flight') && <Impact score={score} />}
-        {score.stage !== 'idle' && !(match?.bottom && score.stage === 'windup') && (
+        {!match?.bullpen && (score.stage === 'analysis' || score.stage === 'flight') && (
+          <>
+            <Analysis score={score} />
+            <Impact score={score} />
+          </>
+        )}
+        {!match?.bullpen && score.stage !== 'idle' && !(match?.bottom && score.stage === 'windup') && (
           <Message score={score} />
         )}
         {!match?.bottom && score.stage === 'windup' && score.previous && (
