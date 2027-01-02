@@ -16,7 +16,7 @@ const highControl = { loss: 0, spread: 0.4 }
 export const types = [
   { name: '포심', min: 145, max: 158, run: -0.1, drop: 0.42, late: 0 },
   { name: '투심', min: 138, max: 150, run: -0.48, drop: 0.68, late: 0.05, high: highBreak },
-  { name: '커터', min: 135, max: 147, run: 0.25, drop: 0.66, late: 0.1 },
+  { name: '커터', min: 140, max: 152, run: 0.15, drop: 0.53, late: 0.08 },
   { name: '슬라이더', min: 128, max: 142, run: 0.53, drop: 0.92, late: 0.15, high: highControl },
   { name: '커브', min: 110, max: 128, run: 0.29, drop: 1.5, late: 0.08, high: highBreak },
   { name: '체인지업', min: 120, max: 135, run: -0.35, drop: 0.88, late: 0.1, high: highBreak },
