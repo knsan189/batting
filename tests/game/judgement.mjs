@@ -1,10 +1,22 @@
 import { test, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { Session } from '../../src/game/session'
-import { gradeTiming, idealShift } from '../../src/game/judge'
+import { gradeTiming, idealShift, timingBands, timingCorrection } from '../../src/game/judge'
 import { simulateFlight } from '../../src/game/flight'
 import { choose, levels } from '../../src/game/practice'
 import { Vector3 } from 'three'
+
+test('early and late swings get the same leeway on the meter and at contact', () => {
+  const { good } = timingBands(800, 1)
+  assert.equal(Math.floor(good), 32)
+  for (const sign of [-1, 1]) {
+    assert.equal(gradeTiming(sign * 32, 800).tier, 'good')
+    assert.equal(gradeTiming(sign * 33, 800).tier, 'weak')
+    const ms = sign * good
+    assert(Math.abs(ms + timingCorrection(ms, 1) - sign * 30) < 1e-6)
+  }
+})
+
 // A ball that clears the fence is a home run and never comes back into play.
 function launch(speed, angle, azimuth = 0) {
   const [a, z] = [angle, azimuth].map((v) => (v * Math.PI) / 180)
