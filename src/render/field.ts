@@ -221,15 +221,15 @@ export function render(
     if (follow > 0) ball.position.y += ground * (1 - T.MathUtils.smoothstep(p.y, 0.07, 0.6))
     shadow.position.set(ball.position.x, ground + 0.034, p.z)
   }
-  const contact = players.update(camera.position, follow, play, time, azimuth, pitcherScale)
-  runners(
+  const { contact, size, active } = players.update(
     camera.position,
-    situation,
-    batted,
+    follow,
+    play,
     time,
-    follow >= 0.55,
-    T.MathUtils.lerp(pitcherScale, 1, T.MathUtils.smoothstep(follow, 0, 0.55)),
+    azimuth,
+    pitcherScale,
   )
+  runners(camera.position, situation, batted, time, active, size)
   let trail = ball.visible ? 1 : 0
   if (p && contact && contact.since >= -contact.approach) {
     const { sprite, pocket, since, approach } = contact

@@ -55,7 +55,14 @@ export function baseRunners(scene: T.Scene, blob: ShadowFactory) {
 export function addRunner(scene: T.Scene, scale: number, blob: ShadowFactory) {
   const strides = [frame(runnerTexture(false)), frame(runnerTexture(true))]
   const runner = actor(scene, blob, scale * 0.84, strides[0])
-  return function moveRunner(camera: T.Vector3, visible: boolean, play: Play | undefined, time: number) {
+  return function moveRunner(
+    camera: T.Vector3,
+    visible: boolean,
+    play: Play | undefined,
+    time: number,
+    size: number,
+  ) {
+    runner.resize(size)
     const last = play && !play.out ? play.bases : 1
     let from = { x: 0.9, z: -0.3, time: runStart }
     let x = from.x

@@ -92,11 +92,11 @@ export function addFielders(scene: T.Scene, atlas: T.Texture, scale: number, blo
       const byBag = { x: firstBase.x - 0.5, z: firstBase.z - 0.4 }
       if (has) {
         const overhead = play.y > 1.4
-        const high = play.y > 2
+        const high = play.y > (pockets.get(lifting)!.y * sprite.scale.y) / 512 + 0.25
         // The glove pocket sits to screen right of the feet in the two raised poses.
         const receive = overhead ? (high ? reaching : lifting) : play.y < 0.9 ? ready : catching
         const pocket = pockets.get(receive)!
-        const side = (pocket.x * scale) / 512
+        const side = (pocket.x * sprite.scale.x) / 512
         const toX = play.x - side * rightX
         const toZ = play.z - side * rightZ - (overhead ? 0 : 0.3)
         const travel = Math.hypot(toX - x, toZ - z) / speed
@@ -108,7 +108,7 @@ export function addFielders(scene: T.Scene, atlas: T.Texture, scale: number, blo
           const lift = Math.max(-0.36, arrival - play.time - 0.11)
           if (since >= lift && since < 0.38) {
             pose = high && since >= Math.max(-0.1, lift + 0.045) && since < 0.16 ? reaching : lifting
-            const jump = Math.max(0, play.y - (pocket.y * scale) / 512 - 0.024)
+            const jump = Math.max(0, play.y - (pocket.y * sprite.scale.y) / 512 - 0.024)
             const takeoff = Math.min(0.19, -lift)
             height = jump * Math.max(0, 1 - (since / (since < 0 ? takeoff : 0.19)) ** 2)
           }

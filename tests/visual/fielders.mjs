@@ -8,6 +8,7 @@ const bundle = await build({
     contents: `
     import * as T from 'three'
     import { addFielders } from './animation/FielderAnimator'
+    import { fieldScale } from './fielders'
     import {loadAtlas} from './animation/SpriteAnimator'
     import pitcher from '../assets/pitcher.png'
     const scene = new T.Scene()
@@ -24,7 +25,7 @@ const bundle = await build({
         for(const t of [1.38,1.5,1.62,3.5,3.8,4,4.24,4.8]){
           const dx = Math.sin(angle), dz = Math.cos(angle)
           camera.position.set(x-7*dx,play.y+1.4,-96+7*dz)
-          move(camera.position,true,play,t,angle)
+          move(camera.position,true,play,t,angle,fieldScale)
           const target=t<3 ? actor.position : play
           camera.position.set(target.x-7*dx,play.y+1.4,target.z+7*dz)
           camera.lookAt(target.x,1.65,target.z)
