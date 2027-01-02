@@ -12,6 +12,7 @@ import {
 } from '../game/practice'
 import { cameras } from '../render/cameras'
 import type { Session } from '../game/session'
+import type { MatchScore } from '../game/match'
 
 const key = 'nightbat.practice.v1'
 const soundKey = 'nightbat.sound.v1'
@@ -124,6 +125,7 @@ export function average({ hits, atBats }: { hits: number; atBats: number }) {
 }
 export type Score = ReturnType<typeof snapshot>
 export const useGameUI = create<{
+  match?: MatchScore
   score: Score | null
   touch: boolean
   options: Options
@@ -155,9 +157,16 @@ export const useGameUI = create<{
 }))
 
 // Keep positions, raw inputs, and the flight sample buffer outside React.
-export function publish(game: Session, now: number) {
+export function publish(game: Session, now: number, match?: MatchScore) {
   const old = useGameUI.getState().score
   const stage = game.stage(now)
-  if (old && stage === old.stage && game.release === old.release && game.total === old.total) return
-  useGameUI.setState({ score: snapshot(game, stage) })
+  if (
+    old &&
+    stage === old.stage &&
+    game.release === old.release &&
+    game.total === old.total &&
+    match === useGameUI.getState().match
+  )
+    return
+  useGameUI.setState({ score: snapshot(game, stage), match })
 }

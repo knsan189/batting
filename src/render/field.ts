@@ -4,6 +4,9 @@ import { addFoulWalls } from './foulWalls'
 import { addGround, addOutfield, addSky } from './stadium'
 import { skyTexture } from './textures'
 import { addPlayers } from './fielders'
+import { baseRunners } from './animation/RunnerAnimator'
+import type { MatchScore } from '../game/match'
+import type { Flight } from '../game/flight'
 import { fielders, held, type Play } from '../game/fielding'
 import { moundHeight } from './mound'
 import { constrainCamera } from '../game/boundary'
@@ -61,6 +64,12 @@ let releaseX = 0
 let releaseY = 1.8
 const landingHeight = moundHeight(0, fielders[0].z)
 const players = addPlayers(scene, blob)
+const runners = baseRunners(scene, blob)
+let situation: MatchScore | undefined, batted: Flight | undefined
+export function setRunners(score?: MatchScore, flight?: Flight) {
+  situation = score
+  batted = flight
+}
 export const { delivery, dimPitcher } = players
 // The camera that follows the ball uses the wide lens of a 3 m distance.
 const wide = 3
@@ -213,6 +222,14 @@ export function render(
     shadow.position.set(ball.position.x, ground + 0.034, p.z)
   }
   const contact = players.update(camera.position, follow, play, time, azimuth, pitcherScale)
+  runners(
+    camera.position,
+    situation,
+    batted,
+    time,
+    follow >= 0.55,
+    T.MathUtils.lerp(pitcherScale, 1, T.MathUtils.smoothstep(follow, 0, 0.55)),
+  )
   let trail = ball.visible ? 1 : 0
   if (p && contact && contact.since >= -contact.approach) {
     const { sprite, pocket, since, approach } = contact

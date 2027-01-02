@@ -1,0 +1,353 @@
+#fullGame {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 13px;
+  background: linear-gradient(105deg, #284889, #192b55);
+  border: 1px solid #98bbf2aa;
+  border-radius: 14px;
+  height: clamp(44px, 6dvh, 56px);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+#fullGame b,
+.matchTag {
+  color: var(--lime);
+  font-size: 11px;
+  letter-spacing: 0.11em;
+}
+#fullGame:hover {
+  filter: brightness(1.2);
+}
+.matchBoard,
+.matchCard,
+.pitchCard {
+  background: linear-gradient(115deg, #152d50fa, #08152efa);
+  border: 1px solid #a2c7fb55;
+  border-radius: 16px;
+  box-shadow: 0 8px 30px #0003;
+}
+.matchBoard {
+  position: absolute;
+  top: var(--top);
+  left: var(--left);
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding-right: 11px;
+  overflow: hidden;
+  font-size: 13px;
+  z-index: 2;
+}
+.teams {
+  background: #07132b;
+  padding: 4px 10px;
+  min-width: 65px;
+}
+.teams div {
+  display: flex;
+  justify-content: space-between;
+  color: #bbcee6;
+  gap: 9px;
+  line-height: 18px;
+}
+.teams [data-batting='true'] {
+  color: var(--lime);
+}
+.inning {
+  display: grid;
+  gap: 2px;
+  text-align: center;
+}
+.inning small,
+.pitches,
+.callHead small,
+.pitchTypes small {
+  color: #b9c9e6;
+  font-size: 11px;
+}
+.pitches b {
+  color: white;
+  font-size: 14px;
+}
+.diamond {
+  position: relative;
+  width: 33px;
+  height: 31px;
+}
+.diamond i {
+  position: absolute;
+  transform: rotate(45deg);
+  width: 12px;
+  height: 12px;
+  left: 1px;
+  top: 15px;
+  background: #425371;
+  border: 1px solid #9aaac2;
+}
+.diamond [data-base='2'] {
+  left: 11px;
+  top: 4px;
+}
+.diamond [data-base='1'] {
+  left: 21px;
+}
+.diamond .occupied {
+  background: #ffcf56;
+  border-color: #fff0ac;
+}
+.counts div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: bold 10px/12px Arial;
+}
+.counts i {
+  background: #405477;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.counts i[data-on='true'] {
+  background: var(--lime);
+}
+.counts div:nth-child(2) i[data-on='true'] {
+  background: #ffca51;
+}
+.counts div:last-child i[data-on='true'] {
+  background: #ff7659;
+}
+.matchCurtain {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 12;
+  pointer-events: auto;
+  background: #030c22ad;
+  backdrop-filter: blur(5px);
+}
+.matchCard,
+.pitchCard {
+  pointer-events: auto;
+  width: min(94vw, 490px);
+  padding: clamp(14px, 3.5vw, 24px);
+  max-height: calc(100dvh - var(--top) - var(--bottom));
+  overflow: auto;
+  touch-action: pan-y;
+}
+.matchCard h1 {
+  margin: 12px 0;
+  font-size: clamp(23px, 5vw, 32px);
+  font-weight: 900;
+}
+.matchCard p {
+  color: #d4e4fb;
+  font-size: 14px;
+  line-height: 1.65;
+  margin: 0;
+}
+.matchTag,
+.matchActions,
+.matchCard button,
+.pitchCard button,
+.callHead {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.rules {
+  display: grid;
+  gap: 9px;
+}
+.rules b {
+  display: block;
+  color: white;
+}
+.matchActions {
+  margin-top: 21px;
+}
+.matchCard button,
+.pitchCard button {
+  justify-content: center;
+  font-weight: 900;
+  background: #233b61;
+  border-radius: 10px;
+  flex: 1;
+}
+.matchCard button.primary,
+.pitchCard button.primary {
+  background: linear-gradient(110deg, #e5ff8f, #bbf831);
+  color: #0c1b32;
+  flex: 1.5;
+}
+.lineScroll {
+  overflow: auto;
+  margin-top: 14px;
+}
+.lineScroll *,
+.lineScroll {
+  touch-action: pan-x;
+}
+.matchCard table {
+  font-size: clamp(11px, 3vw, 14px);
+  text-align: center;
+  width: 100%;
+  border-collapse: collapse;
+}
+.matchCard :is(td, th) {
+  min-width: 17px;
+  padding: 7px 2px;
+  border-bottom: 1px solid #ffffff22;
+}
+.matchCard thead {
+  color: #a1badc;
+}
+.matchCard :is(th, td):nth-last-child(2) {
+  color: var(--lime);
+  background: #d3ff5815;
+}
+.pitchCard {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--bottom) + 2dvh);
+  transform: translateX(-50%);
+  padding: 15px;
+  z-index: 3;
+}
+.callHead {
+  justify-content: space-between;
+  font-size: 16px;
+}
+.callHead small {
+  text-align: right;
+}
+.callBody {
+  display: grid;
+  grid-template-columns: 1fr 46%;
+  gap: 12px;
+  margin: 12px 0;
+  align-items: center;
+}
+.pitchTypes,
+.pitchGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+}
+.pitchCard .pitchTypes button {
+  display: grid;
+  gap: 0;
+  font-size: 13px;
+  min-height: 41px;
+  padding: 3px 0;
+}
+.pitchGrid {
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+  gap: 2px;
+  aspect-ratio: 1;
+}
+.finalScore {
+  color: var(--lime);
+  font-size: 22px;
+  margin-top: 10px;
+}
+.runNotice {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: grid;
+  place-items: center;
+  color: #0b1a30;
+  background: var(--lime);
+  min-width: 48px;
+}
+.pitchGrid button {
+  background: #0a142b;
+  min-height: 0;
+  border-radius: 4px;
+  border: 1px solid #485e80;
+}
+.pitchGrid button.inside {
+  background: #344e73;
+  border-color: #7696bc;
+}
+.pitchCard button[aria-pressed='true'] {
+  background: #345740;
+  color: var(--lime);
+  box-shadow: inset 0 0 0 2px var(--lime);
+}
+#throwPitch {
+  width: 100%;
+}
+@media (orientation: landscape) {
+  .pitchCard {
+    top: 53%;
+    bottom: auto;
+    transform: translate(-50%, -50%);
+  }
+}
+@media (max-width: 370px) {
+  .matchBoard {
+    gap: 8px;
+  }
+  .pitchCard {
+    padding: 10px;
+  }
+  .pitchCard .pitchTypes button {
+    font-size: 11px;
+  }
+}
+@media (max-height: 480px) {
+  .pitchCard {
+    top: auto;
+    bottom: 4px;
+    transform: translateX(-50%);
+    max-height: calc(100dvh - 57px);
+    padding: 9px;
+    width: min(80vw, 458px);
+  }
+  .callBody {
+    margin: 5px 0;
+    grid-template-columns: 1fr min(48dvh, 175px);
+  }
+  .pitchCard .pitchTypes button {
+    min-height: 32px;
+    font-size: 12px;
+    padding: 0;
+  }
+  .pitchTypes small {
+    font-size: 10px;
+  }
+  #throwPitch {
+    min-height: 36px;
+  }
+  .matchCard {
+    padding: 12px 17px;
+  }
+  .matchCard h1 {
+    margin: 6px 0;
+  }
+  .rules {
+    gap: 4px;
+  }
+  .rules b {
+    display: inline;
+    margin-right: 10px;
+  }
+  .matchActions {
+    margin-top: 10px;
+  }
+  #fullGame {
+    margin-top: 8px;
+  }
+  .lobby:has(#fullGame) {
+    gap: 2dvh;
+  }
+  .lobby .instructions {
+    margin-top: 10px;
+  }
+}

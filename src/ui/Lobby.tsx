@@ -4,7 +4,15 @@ import { levels, profiles } from '../game/practice'
 import { average, useGameUI } from './store'
 import { PracticeSettings } from './PracticeSettings'
 
-export function Lobby({ start, touch }: { start: () => void; touch: boolean }) {
+export function Lobby({
+  start,
+  touch,
+  openMatch,
+}: {
+  start: () => void
+  touch: boolean
+  openMatch: () => void
+}) {
   const options = useGameUI((state) => state.options)
   const score = useGameUI((state) => state.score)!
   const paused = score.paused
@@ -46,7 +54,7 @@ export function Lobby({ start, touch }: { start: () => void; touch: boolean }) {
       <div className="launch">
         <div className="launch-title">
           <i />
-          {paused ? '일시정지' : '타격 연습'}
+          {paused ? '일시정지' : '플레이 모드'}
           <i />
         </div>
         {paused ? (
@@ -76,6 +84,11 @@ export function Lobby({ start, touch }: { start: () => void; touch: boolean }) {
           </button>
           <PracticeSettings />
         </div>
+        <button id="fullGame" onClick={openMatch}>
+          <span>9이닝 풀게임</span>
+          <b>VS CPU</b>
+          <ChevronsRight size={18} />
+        </button>
         <div className="instructions">
           {touch ? (
             <>

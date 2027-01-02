@@ -1,6 +1,17 @@
 import { Application, Graphics } from 'pixi.js'
 import { MathUtils } from 'three'
-import { render, project, fit, delivery, dimPitcher, pitchScreen, setCamera, updatePark } from './field'
+import {
+  render,
+  project,
+  fit,
+  delivery,
+  dimPitcher,
+  pitchScreen,
+  setCamera,
+  updatePark,
+  setRunners,
+} from './field'
+import type { MatchScore } from '../game/match'
 import { moveBat } from './bat'
 import { spinBall } from './ball'
 import { playback } from '../game/flight'
@@ -75,7 +86,9 @@ export function createView(app: Application) {
   resize()
   addEventListener('resize', resize)
 
-  function draw(game: Session, aim: Aim, now: number, mode: number, light = 0) {
+  function draw(game: Session, aim: Aim, now: number, mode: number, light = 0, match?: MatchScore) {
+    const pitching = match?.bottom
+    setRunners(match, game.flight)
     const inPlay = game.flight && game.elapsedFlight(now) >= 0
     const pending = game.flight?.play && game.pending(now)
     const counted = game.flight && (!inPlay || pending)
@@ -216,7 +229,7 @@ export function createView(app: Application) {
     const missed = showMarker && game.timing !== null
     const a = x + (missed ? game.aim.x : px) * u,
       b = y + (missed ? game.aim.y : py) * u
-    drawPCI(a, b, game.pciSize)
+    if (!pitching || missed) drawPCI(a, b, game.pciSize)
 
     revealPitch()
     if (showMarker) {

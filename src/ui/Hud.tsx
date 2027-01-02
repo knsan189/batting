@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
 import { motion, MotionConfig } from 'motion/react'
 import { Lobby } from './Lobby'
+import { MatchBoard, MatchPanel, type MatchActions } from './MatchHud'
 import { Pause, Crosshair, Volume2, VolumeX, Gauge, MoveUpRight, Ruler, Star } from 'lucide-react'
 import { swings, timingBands } from '../game/judge'
 import { average, useGameUI, type Score } from './store'
@@ -193,14 +194,17 @@ function Analysis({ score: s }: { score: Score }) {
     </div>
   )
 }
-type Actions = { start: () => void; pause: () => void }
-function Hud({ start, pause }: Actions) {
+type Actions = MatchActions & { start: () => void; pause: () => void }
+function Hud(actions: Actions) {
+  const { start, pause } = actions
+  const match = useGameUI((s) => s.match)
   const score = useGameUI((s) => s.score)!
   const touch = useGameUI((s) => s.touch)
   const options = useGameUI((s) => s.options)
   const sound = useGameUI((s) => s.sound)
   const toggleSound = useGameUI((s) => s.toggleSound)
-  const playing = score.stage !== 'idle'
+  const playing = score.stage !== 'idle' || !!match
+  const controls = playing && (!match || (!match.bottom && match.phase === 'live' && !match.paused))
   return (
     <MotionConfig reducedMotion="user">
       <div
@@ -214,13 +218,22 @@ function Hud({ start, pause }: Actions) {
           } as CSSProperties
         }
       >
-        {playing ? <Scoreboard score={score} /> : <Lobby touch={touch} start={start} />}
+        {match ? (
+          <>
+            <MatchBoard s={match} />
+            <MatchPanel s={match} actions={actions} />
+          </>
+        ) : playing ? (
+          <Scoreboard score={score} />
+        ) : (
+          <Lobby touch={touch} start={start} openMatch={actions.openMatch} />
+        )}
         {(score.stage === 'analysis' || score.stage === 'flight') && <Analysis score={score} />}
         {(score.stage === 'analysis' || score.stage === 'flight') && <Impact score={score} />}
-        {playing && <Message score={score} />}
+        {score.stage !== 'idle' && <Message score={score} />}
         {score.stage === 'windup' && score.previous && <PreviousPitch previous={score.previous} />}
-        <footer>클릭·Space 노말　/　Q 컨택　/　E·우클릭 파워</footer>
-        <aside>
+        <footer hidden={!controls}>클릭·Space 노말　/　Q 컨택　/　E·우클릭 파워</footer>
+        <aside hidden={!controls}>
           <Crosshair size={24} />
           <span>PCI</span>
         </aside>
@@ -231,11 +244,11 @@ function Hud({ start, pause }: Actions) {
           {sound ? <Volume2 size={20} /> : <VolumeX size={20} />}
         </button>
         {(['contact', 'power'] as const).map((type) => (
-          <button key={type} id={type} className="swing-alt" data-swing={type} hidden={!playing}>
+          <button key={type} id={type} className="swing-alt" data-swing={type} hidden={!controls}>
             {swings[type].name}
           </button>
         ))}
-        <button id="swing" data-swing="normal" hidden={!playing}>
+        <button id="swing" data-swing="normal" hidden={!controls}>
           <svg width="34" height="31" viewBox="0 0 36 32" aria-hidden="true">
             <path
               fill="currentColor"

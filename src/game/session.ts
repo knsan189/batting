@@ -65,6 +65,8 @@ export class Session {
   timing: number | null = null
   grades?: { timing: Grade; pci: Grade }
   perfectPerfect = false
+  battingPower = 1
+  completedAppearance = false
   swingType: SwingType = 'normal'
   flight?: Flight
   private contactAt = Infinity
@@ -105,6 +107,8 @@ export class Session {
   }
 
   start(now: number, options: Options) {
+    this.completedAppearance = false
+    this.paused = false
     // The pitcher stays for the whole plate appearance unless the setting names the other hand.
     if (!this.pitches || options.hand) this.left = isLeft(options)
     this.difficulty = levels[options.level]
@@ -144,12 +148,12 @@ export class Session {
     return this.point(now - this.plate)
   }
 
-  tick(now: number, aim: Aim, options: Options) {
+  tick(now: number, aim: Aim, options: Options, next = () => this.start(now, options)) {
     if (!this.current) return
     if (this.flight) {
-      if (this.elapsedFlight(now) > flightTime(this.flight)) this.start(now, options)
+      if (this.elapsedFlight(now) > flightTime(this.flight)) next()
     } else if (this.result) {
-      if (now >= this.plate + 2900) this.start(now, options)
+      if (now >= this.plate + 2900) next()
     } else if (now > this.plate + 125) {
       this.aim = { ...aim }
       const { tx, ty } = this.current
@@ -190,7 +194,9 @@ export class Session {
       this.record('헛스윙')
       return
     }
-    contact.velocity.multiplyScalar(power * exitBonus(this.grades.timing, this.grades.pci))
+    contact.velocity.multiplyScalar(
+      this.battingPower * power * exitBonus(this.grades.timing, this.grades.pci),
+    )
     levelOut(contact.velocity, level)
     contact.velocity.x *= this.mirror
     contact.sidespin *= this.mirror
@@ -219,6 +225,7 @@ export class Session {
     this.count = { balls: next.balls, strikes: next.strikes }
     this.result = next.end || kind
     if (next.end) {
+      this.completedAppearance = true
       if (next.end !== '볼넷') this.atBats++
       if (this.flight && (this.flight.play ? !this.flight.play.out : this.flight.kind === '홈런'))
         this.hits++
