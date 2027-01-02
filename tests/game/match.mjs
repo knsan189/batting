@@ -6,11 +6,17 @@ import { idealShift } from '../../src/game/judge'
 
 test('release timing controls location once per pitch from the mound', () => {
   for (const [offset, grade] of [
-    [-200, '빠름'],
+    [-191, '나쁨'],
+    [-190, '보통'],
+    [-111, '보통'],
+    [-110, '좋음'],
+    [-46, '좋음'],
     [0, '완벽'],
+    [45, '완벽'],
     [85, '좋음'],
-    [180, '늦음'],
-    [500, '입력 놓침'],
+    [180, '보통'],
+    [191, '나쁨'],
+    [500, '나쁨'],
   ]) {
     const m = new Match(defaults)
     m.state.bottom = true
@@ -27,7 +33,7 @@ test('release timing controls location once per pitch from the mound', () => {
     m.input('away', 0, { kind: 'release' })
     expect(c.grade).toBe(grade)
     const { tx, ty } = m.game.current
-    if (offset === 0) expect([tx, ty]).toEqual([c.x, c.y])
+    if (grade === '완벽') expect([tx, ty]).toEqual([c.x, c.y])
     else expect(Math.sign(ty - c.y)).toBe(Math.sign(offset))
   }
 })

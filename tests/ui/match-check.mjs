@@ -58,7 +58,7 @@ test('play the top, switch to pitching, pause and return to practice', async ({ 
   await p.tap('#throwPitch')
   await step(400)
   await p.keyboard.press('Space')
-  await expect(p.locator('#releasePitch')).toContainText('빠름')
+  await expect(p.locator('#releasePitch')).toContainText('나쁨')
   await p.screenshot({ path: shot('early.png') })
   await p.tap('#pause')
   await p.getByRole('button', { name: '경기 종료' }).tap()

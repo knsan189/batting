@@ -1,5 +1,5 @@
 import { Session, type Aim } from './session'
-import { types, defaults, type Options } from './practice'
+import { types, defaults, releaseWindows, type Options } from './practice'
 import type { SwingType } from './judge'
 import { planCpuSwing, type PlannedSwing } from './cpu'
 import { newScore, scorePlay, finishHalf } from './score'
@@ -154,19 +154,11 @@ export class Match {
       p = game.current
     if (!c || c.grade || s.paused || s.phase !== 'live' || !p) return
     const missed = now >= game.release
-    c.stop = Math.min(now, game.release) - c.start
-    const delta = c.stop - c.target
+    if (!missed) c.stop = now - c.start
+    const delta = (c.stop ?? Infinity) - c.target
     const errorMs = Math.abs(delta)
-    c.grade = missed
-      ? '입력 놓침'
-      : errorMs <= 45
-        ? '완벽'
-        : errorMs <= 110
-          ? '좋음'
-          : delta < 0
-            ? '빠름'
-            : '늦음'
-    const miss = missed ? 1 : Math.min(1, Math.max(0, errorMs - 45) / 285)
+    c.grade = releaseWindows.find(({ ms }) => errorMs <= ms)?.grade ?? '나쁨'
+    const miss = Math.min(1, Math.max(0, errorMs - releaseWindows[0].ms) / 285)
     const fatigue = s.bullpen ? 0 : Math.min(0.23, Math.max(0, game.total - 65) * 0.004)
     const spread = miss * (0.65 + fatigue)
     const jitter = () => this.random() + this.random() - 1

@@ -1,3 +1,10 @@
+// Half-widths of the release windows in milliseconds, narrowest first.
+export const releaseWindows = [
+  { grade: '완벽', ms: 45 },
+  { grade: '좋음', ms: 110 },
+  { grade: '보통', ms: 190 },
+] as const
+
 // Break coefficients are signed in the catcher's view for a right-handed pitcher.
 // Left-handers mirror them. Speeds are in km/h.
 // Drop is in metres and close to real pitches: gravity plus the lift or push of the spin. `late` moves

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Crosshair, ChevronRight, Trophy } from 'lucide-react'
 import type { MatchScore } from '../game/match'
-import { types, levels } from '../game/practice'
+import { types, levels, releaseWindows } from '../game/practice'
 import { useGameUI } from './store'
 import './match.css'
 
@@ -198,6 +198,7 @@ function PitchMeter({
   return (
     <button
       id="releasePitch"
+      data-grade={control.grade}
       disabled={!!control.grade}
       onPointerDown={(e) => {
         if (e.button === 0) actions.releasePitch()
@@ -208,9 +209,14 @@ function PitchMeter({
     >
       <span>{control.grade || '초록 구간에서 탭 · Space'}</span>
       <span className="meterTrack">
-        <i style={{ left: percent(control.target - 110), width: percent(220) }} />
-        <i style={{ left: percent(control.target - 45), width: percent(90) }} />
-        <b ref={needle} style={{ left: percent(control.stop ?? 0) }} />
+        {releaseWindows.map(({ grade, ms }) => (
+          <i
+            key={grade}
+            data-grade={grade}
+            style={{ left: percent(control.target - ms), width: percent(ms * 2) }}
+          />
+        ))}
+        <b ref={needle} style={{ left: percent(control.stop ?? (control.grade ? duration : 0)) }} />
       </span>
     </button>
   )
@@ -231,11 +237,11 @@ export function MatchPanel({ s, actions }: { s: MatchScore; actions: MatchAction
     const { stop, target, grade } = s.control
     const delta = Math.round((stop ?? target) - target)
     return (
-      <div className="bullpenResult" role="status">
+      <div className="bullpenResult" data-grade={grade} role="status">
         <b>{s.last}</b>
         <small>
           {current.type.name} · {current.kmh} km/h
-          {grade !== '입력 놓침' && ' · ' + (delta > 0 ? '+' : '') + delta + ' ms'}
+          {stop === undefined ? ' · 미입력' : ' · ' + (delta > 0 ? '+' : '') + delta + ' ms'}
         </small>
       </div>
     )

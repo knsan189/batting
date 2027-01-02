@@ -338,8 +338,23 @@
   color: white;
   z-index: 3;
 }
+[data-grade='나쁨'] {
+  --release-color: #ff8177;
+}
+[data-grade='보통'] {
+  --release-color: #ffc56a;
+}
+[data-grade='좋음'] {
+  --release-color: #47d69b;
+}
+[data-grade='완벽'] {
+  --release-color: var(--lime);
+}
+.bullpenResult b,
 #releasePitch:disabled {
-  color: var(--lime);
+  color: var(--release-color);
+}
+#releasePitch:disabled {
   opacity: 1;
   pointer-events: none;
 }
@@ -348,7 +363,7 @@
   display: block;
   margin-top: 10px;
   height: 16px;
-  background: #435473;
+  background: #a04450;
   border-radius: 8px;
 }
 .meterTrack i,
@@ -356,12 +371,16 @@
   position: absolute;
   top: 0;
   height: 100%;
-  background: #36ac79;
+  background: var(--release-color);
 }
-.meterTrack i + i {
-  background: var(--lime);
+.meterTrack i[data-grade='좋음'] {
+  z-index: 1;
+}
+.meterTrack i[data-grade='완벽'] {
+  z-index: 2;
 }
 .meterTrack b {
+  z-index: 3;
   background: white;
   width: 4px;
   margin-left: -2px;
