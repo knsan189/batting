@@ -1,20 +1,22 @@
 import { test, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { Session } from '../../src/game/session'
-import { gradeTiming, idealShift, timingBands, timingCorrection } from '../../src/game/judge'
+import { gradeTiming, idealShift } from '../../src/game/judge'
 import { simulateFlight } from '../../src/game/flight'
 import { choose, levels } from '../../src/game/practice'
 import { Vector3 } from 'three'
+import { collide } from '../../src/game/bat'
 
-test('early and late swings get the same leeway on the meter and at contact', () => {
-  const { good } = timingBands(800, 1)
-  assert.equal(Math.floor(good), 32)
-  for (const sign of [-1, 1]) {
-    assert.equal(gradeTiming(sign * 32, 800).tier, 'good')
-    assert.equal(gradeTiming(sign * 33, 800).tier, 'weak')
-    const ms = sign * good
-    assert(Math.abs(ms + timingCorrection(ms, 1) - sign * 30) < 1e-6)
-  }
+test('a pitch grazing the barrel can foul off without widening the fair window', () => {
+  const bat = { point: new Vector3(), axis: new Vector3(1, 0, 0), pose() {} }
+  const pitch = (gap) => (ms) => new Vector3(0.69, 0.034 + 0.0366 + gap, ms * 0.04)
+  const graze = collide(bat, -90, pitch(0.002))
+  assert(graze)
+  assert.equal(simulateFlight(pitch(0.002)(graze.ms), graze).kind, '파울')
+  assert.equal(collide(bat, -90, pitch(0.005)), undefined)
+  const direct = collide(bat, -90, pitch(-0.07))
+  assert(direct && direct.velocity.z < 0)
+  assert(Math.abs(direct.ms * 0.04 + 0.0706) < 0.0001)
 })
 
 // A ball that clears the fence is a home run and never comes back into play.

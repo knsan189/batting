@@ -21,9 +21,7 @@ export function exitBonus(timing: Grade, placement: Grade) {
 // Milliseconds of timing error for an 800 ms pitch. Faster pitches leave narrower windows.
 // Beyond "good", even a well-aimed ball rarely stays fair.
 const timingLimits = { perfect: 12, good: 30, weak: 60 }
-// Keep the meter and grades aligned with the extra leeway in the physical swing.
-const effectiveWindow = (window: number) => window * 1.07
-const timingScale = (duration: number, window: number) => (duration / 800) ** 0.4 * effectiveWindow(window)
+const timingScale = (duration: number, window: number) => (duration / 800) ** 0.4 * window
 export function timingBands(duration: number, window: number) {
   const scale = timingScale(duration, window)
   return { perfect: timingLimits.perfect * scale, good: timingLimits.good * scale }
@@ -40,7 +38,7 @@ export function gradeTiming(ms: number, duration: number, window = 1): Grade {
 
 // Move the swing towards the ideal moment for a wide window and away from it for a narrow one.
 export function timingCorrection(ms: number, window: number) {
-  return -Math.max(-60, Math.min(60, ms)) * (1 - 1 / effectiveWindow(window))
+  return -Math.max(-60, Math.min(60, ms)) * (1 - 1 / window)
 }
 
 // Inside pitches are met out in front and outside pitches deeper, for a right-handed batter.

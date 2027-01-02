@@ -111,15 +111,12 @@ export function collide(path: Swing, offset: number, pitch: (ms: number) => T.Ve
     }
     return { gap: Math.sqrt(distance) - 0.0366, height, radius, radial: radial.normalize() }
   }
-  // Bracket the first intersection, then refine it independently of render FPS.
-  const end = Math.min(300, 85 - offset)
-  for (let t = Math.max(0, -offset - 85); t <= end; t += 0.5) {
-    if (sample(t).gap > 0) continue
+  function impact(t: number, margin: number) {
     let lo = Math.max(0, t - 0.5),
       hi = t
     for (let j = 0; j < 12; j++) {
       const mid = (lo + hi) / 2
-      if (sample(mid).gap > 0) lo = mid
+      if (sample(mid).gap > margin) lo = mid
       else hi = mid
     }
     const { height, radius, radial } = sample(hi)
@@ -148,5 +145,17 @@ export function collide(path: Swing, offset: number, pitch: (ms: number) => T.Ve
       height < 0.31 ? '손잡이' : height < 0.59 ? '배트 안쪽' : height > 0.78 ? '배트 끝' : '스윗스팟'
     return { ms, velocity, location, height, quality }
   }
+  // Real contact always wins. Only rescue a near miss if it deflects into foul territory.
+  const margin = 0.004
+  let graze: number | undefined
+  const end = Math.min(300, 85 - offset)
+  for (let t = Math.max(0, -offset - 85); t <= end; t += 0.5) {
+    const { gap } = sample(t)
+    if (gap <= 0) return impact(t, 0)
+    if (gap <= margin) graze ??= t
+  }
+  if (graze === undefined) return
+  const hit = impact(graze, margin)
+  if (hit && Math.abs(hit.velocity.x) > -hit.velocity.z) return hit
 }
 export type Collision = NonNullable<ReturnType<typeof collide>>
