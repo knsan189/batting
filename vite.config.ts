@@ -13,7 +13,7 @@ function inlineArtwork(): Plugin {
       const image = sharp(id)
       const { width, height } = await image.metadata()
       if (
-        /(?:batter|pitcher(?:-motion|-slots)?|fielding|fielder-run)\.png$/.test(id) &&
+        /(?:batter(?:-mound)?|pitcher(?:-motion|-slots)?|fielding|fielder-run)\.png$/.test(id) &&
         (width !== 1536 || height !== 1024)
       ) {
         this.error(`Expected six 512px sprite cells in ${id}`)

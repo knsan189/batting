@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Crosshair, ChevronRight, Trophy } from 'lucide-react'
 import type { MatchScore } from '../game/match'
 import { types, levels } from '../game/practice'
@@ -9,6 +9,8 @@ export type MatchActions = {
   openMatch: () => void
   exit: () => void
   proceed: () => void
+  clock: () => number
+  releasePitch: () => void
   pitch: (type: number, cell: number) => void
 }
 const half = (s: MatchScore) => s.inning + '회' + (s.bottom ? '말' : '초')
@@ -148,15 +150,70 @@ function PitchCall({ s, pitch }: { s: MatchScore; pitch: MatchActions['pitch'] }
         </div>
       </div>
       <button id="throwPitch" className="primary" onClick={() => pitch(type, cell)}>
-        {p.name} 던지기 <ChevronRight size={18} />
+        {p.name} · 타이밍 시작 <ChevronRight size={18} />
       </button>
     </div>
   )
 }
+function PitchMeter({
+  control,
+  actions,
+}: {
+  control: NonNullable<MatchScore['control']>
+  actions: MatchActions
+}) {
+  const needle = useRef<HTMLElement>(null)
+  const duration = useGameUI((state) => state.score!.release) - control.start
+  const percent = (ms: number) => (ms / duration) * 100 + '%'
+  useEffect(() => {
+    if (control.grade) return
+    let frame: number
+    function move() {
+      if (needle.current)
+        needle.current.style.left = percent(Math.min(duration, actions.clock() - control.start))
+      frame = requestAnimationFrame(move)
+    }
+    function key(e: KeyboardEvent) {
+      if (e.code !== 'Space') return
+      e.preventDefault()
+      if (!e.repeat) actions.releasePitch()
+    }
+    move()
+    window.addEventListener('keydown', key)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('keydown', key)
+    }
+  }, [control.grade, actions, duration])
+  return (
+    <button
+      id="releasePitch"
+      disabled={!!control.grade}
+      onPointerDown={(e) => {
+        if (e.button === 0) actions.releasePitch()
+      }}
+      onClick={(e) => {
+        if (e.detail === 0) actions.releasePitch()
+      }}
+    >
+      <span>{control.grade || '초록 구간에서 탭 · Space'}</span>
+      <span className="meterTrack">
+        <i style={{ left: percent(control.target - 110), width: percent(220) }} />
+        <i style={{ left: percent(control.target - 45), width: percent(90) }} />
+        <b ref={needle} style={{ left: percent(control.stop ?? 0) }} />
+      </span>
+    </button>
+  )
+}
+
 export function MatchPanel({ s, actions }: { s: MatchScore; actions: MatchActions }) {
   const level = useGameUI((state) => state.options.level)
   const [confirm, setConfirm] = useState(false)
-  if (!s.paused && s.phase === 'live') return null
+  const stage = useGameUI((state) => state.score?.stage)
+  if (!s.paused && s.phase === 'live')
+    return s.bottom && s.control && (stage === 'windup' || stage === 'pitch') ? (
+      <PitchMeter control={s.control} actions={actions} />
+    ) : null
   if (!s.paused && s.phase === 'pitch') return <PitchCall s={s} pitch={actions.pitch} />
   const final = s.phase === 'final',
     intro = s.phase === 'intro'
@@ -184,7 +241,8 @@ export function MatchPanel({ s, actions }: { s: MatchScore; actions: MatchAction
               <b>초 · 공격</b>원정팀으로 선공해요. PCI로 조준하고 스윙하세요.
             </p>
             <p>
-              <b>말 · 수비</b>구종과 코스를 고르세요. 수비와 주루는 자동이에요.
+              <b>말 · 수비</b>구종과 코스를 고른 뒤 초록 구간에서 탭하거나 Space를 누르세요. 수비와
+              주루는 자동이에요.
             </p>
             <p>
               <b>9회 동점</b>승부가 날 때까지 연장전을 진행해요.

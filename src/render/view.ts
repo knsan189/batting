@@ -71,7 +71,8 @@ export function createView(app: Application) {
     x = 0,
     y = 0,
     u = 0
-  let focus = false
+  let focus = false,
+    pitching = false
   function resize() {
     w = innerWidth
     h = innerHeight
@@ -81,6 +82,10 @@ export function createView(app: Application) {
     if (focus) u *= focusCamera.zoom
     // Reserve space below the batter's feet for the touch controls.
     y = tall ? Math.min(h * 0.51, h * 0.76 - u * 3.1) : h * 0.61
+    if (pitching) {
+      u = Math.min(h * 0.078, w * 0.085)
+      y = h * (tall ? 0.405 : 0.46)
+    }
     app.renderer.resize(w, h)
     fit(w, h, u, y)
   }
@@ -88,7 +93,7 @@ export function createView(app: Application) {
   addEventListener('resize', resize)
 
   function draw(game: Session, aim: Aim, now: number, mode: number, light = 0, match?: MatchScore) {
-    const pitching = match?.bottom
+    const moundView = !!match?.bottom
     setRunners(match, game.flight)
     const inPlay = game.flight && game.elapsedFlight(now) >= 0
     const pending = game.flight?.play && game.pending(now)
@@ -104,8 +109,9 @@ export function createView(app: Application) {
       reducedMotion.matches ? 0 : now,
       !!inPlay && game.flight?.kind === '홈런',
     )
-    const nextFocus = cameras[mode] === focusCamera
-    if (focus !== nextFocus) {
+    const nextFocus = !moundView && cameras[mode] === focusCamera
+    if (focus !== nextFocus || pitching !== moundView) {
+      pitching = moundView
       focus = nextFocus
       resize()
     }
@@ -129,6 +135,7 @@ export function createView(app: Application) {
       elapsed > arrival + 100 ? -Infinity : elapsed,
       game.mirror,
       h > w,
+      pitching,
     )
     g.clear()
     rim.clear()
@@ -192,7 +199,11 @@ export function createView(app: Application) {
     }
     render(game.ball(now))
     // Fade the grid during delivery, keeping a quiet continuous frame in focus view.
-    const zone = game.stage(now) === 'analysis' ? 1 : 1 - MathUtils.smoothstep(elapsed, -720, -420)
+    const zone = pitching
+      ? 1
+      : game.stage(now) === 'analysis'
+        ? 1
+        : 1 - MathUtils.smoothstep(elapsed, -720, -420)
     if (zone > 0) {
       g.rect(x - u, y - 1.3 * u, 2 * u, 2.6 * u)
         .fill({ color: 0x071321, alpha: 0.15 * zone })
@@ -227,8 +238,16 @@ export function createView(app: Application) {
         })
       }
     }
+    const control = match?.control
+    if (pitching && control && match.phase === 'live') {
+      const cx = x - control.x * u,
+        cy = y + control.y * u,
+        radius = Math.max(7, u * 0.16)
+      g.circle(cx, cy, radius).stroke({ color: 0x102037, width: 5 })
+      g.circle(cx, cy, radius).stroke({ color: 0xd3ff58, width: 2.5 })
+    }
     const showMarker = game.marker(now)
-    const missed = showMarker && game.timing !== null
+    const missed = !pitching && showMarker && game.timing !== null
     const a = x + (missed ? game.aim.x : px) * u,
       b = y + (missed ? game.aim.y : py) * u
     if (!pitching || missed) drawPCI(a, b, game.pciSize)
@@ -236,7 +255,7 @@ export function createView(app: Application) {
     revealPitch()
     if (showMarker) {
       const { tx, ty } = game.current!
-      const mx = x + tx * u,
+      const mx = x + (pitching ? -tx : tx) * u,
         my = y + ty * u,
         r = Math.max(5, u * 0.085)
       if (missed) g.moveTo(a, b).lineTo(mx, my).stroke({ color: 0xffffff, width: 1.5, alpha: 0.75 })

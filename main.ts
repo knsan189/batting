@@ -63,6 +63,8 @@ async function boot() {
       sound.start()
       publish(match.game, clock(), match.state)
     },
+    clock,
+    releasePitch: () => match?.releasePitch(clock()),
     pitch: (type, cell) => match?.pitch(clock(), type, cell),
     pause,
   })

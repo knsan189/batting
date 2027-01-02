@@ -230,8 +230,12 @@ function Hud(actions: Actions) {
         )}
         {(score.stage === 'analysis' || score.stage === 'flight') && <Analysis score={score} />}
         {(score.stage === 'analysis' || score.stage === 'flight') && <Impact score={score} />}
-        {score.stage !== 'idle' && <Message score={score} />}
-        {score.stage === 'windup' && score.previous && <PreviousPitch previous={score.previous} />}
+        {score.stage !== 'idle' && !(match?.bottom && score.stage === 'windup') && (
+          <Message score={score} />
+        )}
+        {!match?.bottom && score.stage === 'windup' && score.previous && (
+          <PreviousPitch previous={score.previous} />
+        )}
         <footer hidden={!controls}>클릭·Space 노말　/　Q 컨택　/　E·우클릭 파워</footer>
         <aside hidden={!controls}>
           <Crosshair size={24} />

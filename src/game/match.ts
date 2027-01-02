@@ -20,6 +20,8 @@ export function newScore() {
     count: { balls: 0, strikes: 0 },
     pitchCount: 0,
     lastType: -1,
+    control: undefined as
+      { start: number; target: number; x: number; y: number; grade: string; stop?: number } | undefined,
     startingBases: 0,
     startingOuts: 0,
     scored: 0,
@@ -140,6 +142,7 @@ export class Match {
       ...game.difficulty,
       pci: game.difficulty.pci * (power ? 0.95 : lineup <= 2 ? 1.06 : 1),
     }
+    s.control = undefined
     s.phase = 'live'
     s.notice = ''
     s.scored = 0
@@ -156,12 +159,45 @@ export class Match {
     const s = this.state,
       game = this.game,
       p = game.current!
-    const spread = 0.25 + Math.min(0.23, Math.max(0, game.total - 65) * 0.004)
-    const jitter = () => Math.random() + Math.random() - 1
-    p.tx = ((cell % 5) - 2) * 0.64 + spread * jitter()
-    p.ty = (Math.floor(cell / 5) - 2) * 0.83 + spread * 1.3 * jitter()
+    // The mound view reverses field x.
+    p.tx = (2 - (cell % 5)) * 0.64
+    p.ty = (Math.floor(cell / 5) - 2) * 0.83
+    s.control = {
+      start: now,
+      target: 600 + Math.round(Math.random() * 200),
+      x: p.tx,
+      y: p.ty,
+      grade: '',
+    }
     this.repeated = s.lastType === type ? Math.min(3, this.repeated + 1) : 0
     s.lastType = type
+  }
+  releasePitch(now: number) {
+    const s = this.state,
+      c = s.control,
+      game = this.game,
+      p = game.current
+    if (!c || c.grade || s.paused || s.phase !== 'live' || !p) return
+    const missed = now >= game.release
+    c.stop = Math.min(now, game.release) - c.start
+    const delta = c.stop - c.target
+    const errorMs = Math.abs(delta)
+    c.grade = missed
+      ? '입력 놓침'
+      : errorMs <= 45
+        ? '완벽'
+        : errorMs <= 110
+          ? '좋음'
+          : delta < 0
+            ? '빠름'
+            : '늦음'
+    const miss = missed ? 1 : Math.min(1, Math.max(0, errorMs - 45) / 285)
+    const fatigue = Math.min(0.23, Math.max(0, game.total - 65) * 0.004)
+    const spread = miss * (0.65 + fatigue)
+    const jitter = () => Math.random() + Math.random() - 1
+    p.tx = c.x + spread * jitter()
+    p.ty = c.y + spread * (1.5 * Math.sign(delta) + jitter() * 0.5)
+    this.refresh()
     const edge = Math.max(Math.abs(p.tx), Math.abs(p.ty) / 1.3)
     const level = this.options.level
     const chance =
@@ -202,6 +238,7 @@ export class Match {
     const s = this.state
     if (s.phase !== 'live' || s.paused) return
     const game = this.game
+    if (s.control && !s.control.grade && now >= game.release) this.releasePitch(now)
     if (this.swing && now >= this.swing.at) {
       const { at, aim, power } = this.swing
       game.hit(at, aim, power ? 'power' : 'normal')

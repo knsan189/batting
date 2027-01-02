@@ -174,7 +174,15 @@ export function render(
   const delivery = followAmount === undefined
   // End an unhit pitch at the catcher's mitt, well before the camera.
   if (delivery && p && p.z >= 1.5) p = undefined
-  const follow = followAmount ?? 0
+  // Cut to the tracking camera on contact instead of crossing the plate backwards.
+  const moundView = situation?.bottom && delivery
+  const follow = situation?.bottom && !delivery ? 1 : (followAmount ?? 0)
+  if (moundView) {
+    focused = false
+    back = 17
+    base.set(0, 2.1, -back)
+    horizon = (screen.centerY - (base.y - 0.95) * plateScale) / screen.height
+  }
   setLens(plateScale * T.MathUtils.lerp(back, wide, follow))
   camera.projectionMatrix.elements[8] =
     ((-base.x * camera.projectionMatrix.elements[0]) / back) * (1 - follow)
@@ -182,7 +190,7 @@ export function render(
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
   batter.visible = follow < 0.32
   camera.position.copy(base)
-  camera.rotation.set(0, 0, 0)
+  camera.rotation.set(0, moundView ? Math.PI : 0, 0)
   ball.visible = shadow.visible = !!p && !(play && held(play, time))
   if (p) {
     if (follow > 0) {
@@ -215,7 +223,8 @@ export function render(
     }
     ball.position.copy(p)
     if (delivery && (focused || p.z < 0)) positionPitch(p)
-    ball.scale.setScalar(T.MathUtils.lerp(pitchScale(p.z, delivery), flightScale(p), follow))
+    if (moundView) ball.scale.setScalar(flightScale(p))
+    else ball.scale.setScalar(T.MathUtils.lerp(pitchScale(p.z, delivery), flightScale(p), follow))
     shadow.scale.setScalar(0.58 + 0.42 * follow)
     const ground = moundHeight(ball.position.x, p.z)
     if (follow > 0) ball.position.y += ground * (1 - T.MathUtils.smoothstep(p.y, 0.07, 0.6))
@@ -259,7 +268,7 @@ export function render(
 }
 
 export function pitchScreen() {
-  const depth = camera.position.z - ball.position.z
+  const depth = -ball.position.clone().applyMatrix4(camera.matrixWorldInverse).z
   if (!ball.visible || depth < 0.15) return
   const center = project(ball.position)
   return { center, radius: (ballRadius * ball.scale.x * focal) / depth }

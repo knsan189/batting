@@ -3,6 +3,34 @@ import { Match, scorePlay, newScore, finishHalf } from '../../src/game/match'
 import { defaults } from '../../src/game/practice'
 import { idealShift } from '../../src/game/judge'
 
+test('release timing controls location once per pitch from the mound', () => {
+  for (const [offset, grade] of [
+    [-200, '빠름'],
+    [0, '완벽'],
+    [85, '좋음'],
+    [180, '늦음'],
+    [500, '입력 놓침'],
+  ]) {
+    const m = new Match(defaults)
+    m.state.bottom = true
+    m.resumeHalf(0)
+    m.pitch(0, 0, 6)
+    const c = m.state.control
+    expect(c.x).toBe(0.64)
+    m.pause(true)
+    m.releasePitch(0)
+    expect(c.grade).toBe('')
+    m.pause(false)
+    if (offset === 500) m.tick(m.game.release, { x: 0, y: 0 })
+    else m.releasePitch(c.target + offset)
+    m.releasePitch(0)
+    expect(c.grade).toBe(grade)
+    const { tx, ty } = m.game.current
+    if (offset === 0) expect([tx, ty]).toEqual([c.x, c.y])
+    else expect(Math.sign(ty - c.y)).toBe(Math.sign(offset))
+  }
+})
+
 test('two lineups play through nine innings with live swings and pitch calls', () => {
   let seed = 739
   const random = vi
@@ -13,7 +41,10 @@ test('two lineups play through nine innings with live swings and pitch calls', (
     let now = 0
     for (let i = 0; i < 700 && m.state.phase !== 'final'; i++) {
       if (m.state.phase === 'change' || m.state.phase === 'intro') m.resumeHalf(now)
-      if (m.state.phase === 'pitch') m.pitch(now, i % 8, [6, 8, 16, 18, 12][i % 5])
+      if (m.state.phase === 'pitch') {
+        m.pitch(now, i % 8, [6, 8, 16, 18, 12][i % 5])
+        m.releasePitch(now + m.state.control.target)
+      }
       const g = m.game,
         p = g.current
       const aim = { x: p.tx, y: p.ty }
@@ -114,7 +145,10 @@ test('live sessions resolve a full game from first pitch to final with no skippe
         m.resumeHalf(now)
         halves++
       }
-      if (m.state.phase === 'pitch') m.pitch(now, 0, 12)
+      if (m.state.phase === 'pitch') {
+        m.pitch(now, 0, 12)
+        m.releasePitch(now + m.state.control.target)
+      }
       expect(m.state.phase).toBe('live')
       const p = m.game.current
       // Give the home team a first-inning lead, then move pitches away
